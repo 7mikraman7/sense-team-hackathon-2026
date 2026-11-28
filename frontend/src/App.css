@@ -36,3 +36,7 @@
 .tag{background:#20172e;color:#fff;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-radius:5px;padding:2px 7px}
 .countdown{color:#a90057;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:600px){.schedule li{grid-template-columns:1fr auto;gap:3px 8px}.time{grid-column:1/-1}.poster-copy{background:linear-gradient(90deg,#20172e 12%,transparent)}.event header{height:62px}.upnext{grid-template-columns:1fr}.countdown{grid-column:1/-1}}
+
+.event-header-brand{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.event-header-brand select{padding:5px 8px;border:1px solid #817985;border-radius:6px;background:#fff;color:#20172e;font:inherit;font-size:14px}
+.event header{min-height:62px;height:auto;padding-block:12px;gap:8px}
