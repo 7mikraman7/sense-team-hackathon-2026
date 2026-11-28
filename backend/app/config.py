@@ -1,4 +1,5 @@
 
+"""Application configuration loaded from environment variables."""
 import logging
 import os
 from pathlib import Path
@@ -10,28 +11,43 @@ logger = logging.getLogger("app.config")
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(os.getenv("ENV_FILE", BASE_DIR / ".env"))
 
-# "development" or "production"
+# Environment
 ENV = os.getenv("ENV", "development").strip().lower()
 
-DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'app.db'}")
+# Database
+DATABASE_URL = os.getenv(
+    "DATABASE_URL",
+    f"sqlite:///{BASE_DIR / 'app.db'}",
+)
 
+# CORS
 CORS_ORIGINS = [
-    o.strip()
-    for o in os.getenv(
+    origin.strip()
+    for origin in os.getenv(
         "CORS_ORIGINS",
         "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000",
     ).split(",")
-    if o.strip()
+    if origin.strip()
 ]
 
+# Admin authentication
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "admin")
+
 JWT_SECRET = os.getenv(
     "JWT_SECRET",
     "dev-only-secret-change-me-before-deploy-0123456789",
 )
 JWT_EXPIRE_SECONDS = int(os.getenv("JWT_EXPIRE_SECONDS", str(12 * 3600)))
 
+# Login rate limiting
+LOGIN_MAX_ATTEMPTS = int(os.getenv("LOGIN_MAX_ATTEMPTS", "5"))
+LOGIN_WINDOW_SECONDS = int(os.getenv("LOGIN_WINDOW_SECONDS", "60"))
+TRUST_PROXY = os.getenv("TRUST_PROXY", "false").strip().lower() in (
+    "1", "true", "yes"
+)
+
+# Initial data
 SEED_FILE = Path(
     os.getenv("SEED_FILE", str(BASE_DIR.parent / "data" / "techforward.json"))
 )
@@ -39,7 +55,13 @@ SEED_FILE = Path(
 # PERUN AI
 PERUN_API_KEY = os.getenv("PERUN_API_KEY")
 PERUN_BASE_URL = os.getenv("PERUN_BASE_URL", "").rstrip("/")
-PERUN_MODEL = os.getenv("PERUN_MODEL")
+PERUN_MODEL = os.getenv("PERUN_MODEL", "deepseek-v4.1-flash-1017").strip()
+PERUN_TIMEOUT_SECONDS = float(os.getenv("PERUN_TIMEOUT_SECONDS", "60"))
+
+# AI rate limiting
+AI_MAX_REQUESTS = int(os.getenv("AI_MAX_REQUESTS", "10"))
+AI_WINDOW_SECONDS = int(os.getenv("AI_WINDOW_SECONDS", "60"))
+AI_HISTORY_MESSAGES = int(os.getenv("AI_HISTORY_MESSAGES", "10"))
 
 # Production security checks
 WEAK_PASSWORDS = {
@@ -101,6 +123,6 @@ if ENV == "production":
 
 elif not (_password_set and _secret_set):
     logger.warning(
-        "Використовуються дефолтні ADMIN_PASSWORD/JWT_SECRET (режим development). "
-        "На сервері задайте свої значення і ENV=production."
+        "Using default ADMIN_PASSWORD/JWT_SECRET (development mode). "
+        "Set secure values and ENV=production on the server."
     )
