@@ -10,6 +10,7 @@ from ..database import get_db
 from ..errors import not_found, validation_error
 from ..serializers import (
     ZoneCache,
+    announcement_out,
     event_out,
     local_date,
     ok,
@@ -140,3 +141,16 @@ def get_speaker(speaker_id: int, db: DbSession = Depends(get_db)):
     if not s:
         raise not_found("Speaker")
     return ok(speaker_out(s))
+
+
+# ---------- announcements ----------
+@router.get("/announcements")
+def list_announcements(event_id: int | None = None, db: DbSession = Depends(get_db)):
+    """Нові спочатку (created_at, потім id у спадному порядку)."""
+    q = select(models.Announcement).order_by(
+        models.Announcement.created_at.desc(), models.Announcement.id.desc()
+    )
+    if event_id is not None:
+        q = q.where(models.Announcement.event_id == event_id)
+    zones = ZoneCache(db)
+    return ok_list([announcement_out(a, zones) for a in db.scalars(q)])

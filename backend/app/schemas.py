@@ -1,5 +1,6 @@
 """Схеми вхідних даних (тіла POST/PUT)."""
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -59,3 +60,10 @@ class LoginIn(_In):
 class FavoriteIn(_In):
     user_id: str = Field(min_length=1, max_length=100)
     session_id: int
+
+
+class AnnouncementIn(_In):
+    event_id: int
+    title: str = Field(min_length=1, max_length=200)
+    message: str = Field(min_length=1)
+    priority: Literal["normal", "important", "urgent"] = "normal"

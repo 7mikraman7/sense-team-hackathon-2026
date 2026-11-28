@@ -24,7 +24,7 @@
 | 404 | `not_found` | запису з таким id немає |
 | 409 | `room_conflict` | зал уже зайнятий у цей час |
 | 409 | `in_use` | не можна видалити запис, на який посилаються інші |
-| 422 | `validation_error` | невірні або відсутні поля, `end_time` не пізніше за `start_time`, невідомі `room_id`/`speaker_id`/`event_id`, `date` не `YYYY-MM-DD`, `at` не ISO 8601 |
+| 422 | `validation_error` | невірні або відсутні поля (зокрема `priority` не з `normal`/`important`/`urgent`), `end_time` не пізніше за `start_time`, невідомі `room_id`/`speaker_id`/`event_id`, `date` не `YYYY-MM-DD`, `at` не ISO 8601 |
 
 Фронтенд розгалужується за HTTP-статусом і `error.code`.
 
@@ -241,6 +241,30 @@ id це цілі числа. Сесія має одного спікера. Де
 }
 ```
 
+## Оголошення
+
+`GET /api/announcements?event_id=` повертає оголошення, нові спочатку (за `created_at`, потім за `id`). `event_id` необов'язковий. Без авторизації.
+
+Модель Announcement: `id`, `event_id`, `title`, `message`, `priority`, `created_at`.
+- `priority`: `normal` (за замовчуванням), `important` або `urgent`. Фронтенд може виділяти `important` і `urgent`.
+- `created_at`: ставить сервер, ISO 8601 з offset у часовому поясі події. Через API не змінюється.
+
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "event_id": 1,
+      "title": "Lunch moved",
+      "message": "Lunch starts at 12:15 in the Main Stage foyer.",
+      "priority": "important",
+      "created_at": "2026-11-28T13:41:18+01:00"
+    }
+  ],
+  "count": 1
+}
+```
+
 ## Адмін (JWT)
 
 Endpoints з префіксом `/api/admin/`, окрім входу, потребують `Authorization: Bearer <access_token>`. Токен дійсний 12 годин. Без токена, з недійсним або простроченим: 401 (фронт переспрямовує на повторний вхід).
@@ -273,12 +297,13 @@ Endpoints з префіксом `/api/admin/`, окрім входу, потре
 | Сесії | `POST /api/admin/sessions` | `PUT /api/admin/sessions/{id}` | `DELETE /api/admin/sessions/{id}` |
 | Зали | `POST /api/admin/rooms` | `PUT /api/admin/rooms/{id}` | `DELETE /api/admin/rooms/{id}` |
 | Спікери | `POST /api/admin/speakers` | `PUT /api/admin/speakers/{id}` | `DELETE /api/admin/speakers/{id}` |
+| Оголошення | `POST /api/admin/announcements` | `PUT /api/admin/announcements/{id}` | `DELETE /api/admin/announcements/{id}` |
 
-- Тіло запиту: усі поля моделі, крім `id`. `PUT` приймає повний об'єкт.
+- Тіло запиту: усі поля моделі, крім `id` (для оголошень також без `created_at`). `PUT` приймає повний об'єкт.
 - `POST` повертає 201 і створений об'єкт, `PUT` 200 і оновлений, `DELETE` 204 без тіла.
 - Презентації й фото це поля сесії `presentation_url` і `photos_url` (посилання), окремої таблиці матеріалів немає.
 - Видалення сесії прибирає її й з обраних.
-- Перевірки на сервері: `end_time` пізніше за `start_time`; зал, спікер і захід існують; зал належить тому ж заходу; зал не може мати дві сесії одночасно (`room_conflict`); зал, спікера чи захід зі зв'язаними записами не можна видалити (`in_use`).
+- Перевірки на сервері: `end_time` пізніше за `start_time`; зал, спікер і захід існують; зал належить тому ж заходу; зал не може мати дві сесії одночасно (`room_conflict`); зал, спікера чи захід зі зв'язаними записами (для заходу це також оголошення) не можна видалити (`in_use`).
 
 Створення сесії, `POST /api/admin/sessions`:
 ```json
@@ -312,6 +337,38 @@ Endpoints з префіксом `/api/admin/`, окрім входу, потре
 }
 ```
 
+Створення оголошення, `POST /api/admin/announcements`:
+```json
+{
+  "event_id": 1,
+  "title": "Lunch moved",
+  "message": "Lunch starts at 12:15 in the Main Stage foyer.",
+  "priority": "important"
+}
+```
+Відповідь 201:
+```json
+{
+  "data": {
+    "id": 1,
+    "event_id": 1,
+    "title": "Lunch moved",
+    "message": "Lunch starts at 12:15 in the Main Stage foyer.",
+    "priority": "important",
+    "created_at": "2026-11-28T13:41:18+01:00"
+  }
+}
+```
+Невірний `priority` (422):
+```json
+{
+  "error": {
+    "code": "validation_error",
+    "message": "priority: Input should be 'normal', 'important' or 'urgent'"
+  }
+}
+```
+
 Зал зайнятий (409):
 ```json
 {
@@ -341,4 +398,4 @@ Endpoints з префіксом `/api/admin/`, окрім входу, потре
 ```
 
 ## Ще не реалізовано
-Оголошення (announcements), завантаження файлів (лише посилання), кілька спікерів на сесію, переклади (uk/sk).
+Завантаження файлів (лише посилання), кілька спікерів на сесію, переклади (uk/sk).
