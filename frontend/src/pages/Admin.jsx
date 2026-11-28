@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   ArrowLeft,
   CalendarDays,
@@ -16,6 +16,11 @@ import {
 } from 'lucide-react'
 import AdminSidebar from '../features/admin/AdminSidebar'
 import AdminDashboard from '../features/admin/AdminDashboard'
+import AdminLogin from '../features/admin/AdminLogin'
+import { clearToken, getToken, onAdminUnauthorized } from '../features/admin/adminApi'
+
+// Largest delay setTimeout accepts without overflowing to an immediate fire.
+const MAX_TIMEOUT_MS = 2147483647
 
 const ADMIN_SECTIONS = [
   {
@@ -100,10 +105,9 @@ const ADMIN_SECTIONS = [
     id: 'logout',
     label: 'Logout',
     icon: LogOut,
-    status: 'soon',
-    description: 'End the admin session for this browser.',
-    apiNote:
-      'Sign-out will be enabled together with admin authentication (POST /api/admin/login). No credentials are handled in this build.',
+    status: 'ready',
+    description: 'End the admin session for this browser tab.',
+    apiNote: 'Clears the JWT from sessionStorage and returns to the sign-in screen.',
   },
 ]
 
@@ -138,6 +142,64 @@ function formatEventDates(startDate, endDate) {
   if (!end || endDate === startDate) return dateFormatter.format(start)
 
   return `${dateFormatter.format(start)} – ${dateFormatter.format(end)}`
+}
+
+function decodeBase64Url(segment) {
+  const base64 = segment.replace(/-/g, '+').replace(/_/g, '/')
+  const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=')
+  const binary = atob(padded)
+  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0))
+  return new TextDecoder().decode(bytes)
+}
+
+/**
+ * Reads the `exp` claim of a JWT so the UI can show the sign-in screen before a
+ * request fails. This is a UI convenience only: the signature is never verified and
+ * the backend remains the authority on whether a token is valid.
+ *
+ * @returns {'valid'|'expired'|'malformed'} 'malformed' when the token is unreadable
+ * or its `exp` claim is missing, non-numeric or not a usable timestamp.
+ */
+function inspectToken(token) {
+  const segments = typeof token === 'string' ? token.split('.') : []
+  if (segments.length !== 3 || !segments[1]) return 'malformed'
+
+  let payload
+  try {
+    payload = JSON.parse(decodeBase64Url(segments[1]))
+  } catch {
+    return 'malformed'
+  }
+
+  if (!payload || typeof payload !== 'object') return 'malformed'
+
+  const { exp } = payload
+  if (typeof exp !== 'number' || !Number.isFinite(exp)) return 'malformed'
+
+  return exp * 1000 <= Date.now() ? 'expired' : 'valid'
+}
+
+/** Precondition: `inspectToken(token) === 'valid'`. */
+function readTokenExpiry(token) {
+  return JSON.parse(decodeBase64Url(token.split('.')[1])).exp * 1000
+}
+
+/**
+ * Resolves the starting auth state from sessionStorage. A token that is expired or
+ * unreadable is discarded and the sign-in screen explains why.
+ */
+function readInitialSession() {
+  const token = getToken()
+  if (!token) return { token: null, notice: null }
+
+  const status = inspectToken(token)
+
+  if (status === 'expired' || status === 'malformed') {
+    clearToken()
+    return { token: null, notice: status }
+  }
+
+  return { token, notice: null }
 }
 
 function ComingSoon({ section, onNavigate }) {
@@ -200,11 +262,14 @@ function ComingSoon({ section, onNavigate }) {
 }
 
 export default function Admin({ event = DEMO_EVENT, initialSection = 'dashboard' }) {
+  const [session, setSession] = useState(readInitialSession)
   const [activeSectionId, setActiveSectionId] = useState(initialSection)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : false,
   )
+
+  const isAuthenticated = session.token !== null
 
   useEffect(() => {
     const query = window.matchMedia('(min-width: 1024px)')
@@ -225,14 +290,88 @@ export default function Admin({ event = DEMO_EVENT, initialSection = 'dashboard'
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [sidebarOpen])
 
-  const activeSection = ADMIN_SECTIONS.find((section) => section.id === activeSectionId) ?? ADMIN_SECTIONS[0]
+  const endSession = useCallback(
+    (notice) => {
+      clearToken()
+      setSession({ token: null, notice })
+      setActiveSectionId(initialSection)
+      setSidebarOpen(false)
+      window.scrollTo({ top: 0 })
+    },
+    [initialSection],
+  )
+
+  // A protected request answered 401. adminApi already cleared the token, so only
+  // local UI state has to follow. The public event app is never redirected.
+  useEffect(() => onAdminUnauthorized(() => endSession('expired')), [endSession])
+
+  // Drop the session the moment the locally decoded `exp` passes, instead of
+  // waiting for the next request to fail.
+  useEffect(() => {
+    if (!isAuthenticated) return undefined
+
+    let timeoutId
+    let cancelled = false
+
+    const scheduleExpiryCheck = () => {
+      if (cancelled) return
+
+      const token = getToken()
+      const status = token ? inspectToken(token) : 'expired'
+
+      if (status === 'valid') {
+        const expiresAt = readTokenExpiry(token)
+        timeoutId = window.setTimeout(scheduleExpiryCheck, Math.min(expiresAt - Date.now(), MAX_TIMEOUT_MS))
+        return
+      }
+
+      endSession(status === 'malformed' ? 'malformed' : 'expired')
+    }
+
+    scheduleExpiryCheck()
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(timeoutId)
+    }
+  }, [endSession, isAuthenticated, session.token])
+
   const eventDateLabel = formatEventDates(event.startDate, event.endDate)
 
+  const handleAuthenticated = useCallback(() => {
+    const token = getToken()
+    if (!token) return
+
+    setSession({ token, notice: null })
+    setActiveSectionId(initialSection)
+    window.scrollTo({ top: 0 })
+  }, [initialSection])
+
+  const handleLogout = useCallback(() => endSession('signed_out'), [endSession])
+
   function handleNavigate(sectionId) {
+    if (sectionId === 'logout') {
+      handleLogout()
+      return
+    }
+
     setActiveSectionId(sectionId)
     setSidebarOpen(false)
     window.scrollTo({ top: 0 })
   }
+
+  if (!isAuthenticated) {
+    return (
+      <AdminLogin
+        event={event}
+        eventDateLabel={eventDateLabel}
+        notice={session.notice}
+        onAuthenticated={handleAuthenticated}
+      />
+    )
+  }
+
+  const activeSection = ADMIN_SECTIONS.find((section) => section.id === activeSectionId) ?? ADMIN_SECTIONS[0]
 
   return (
     <div className="flex min-h-screen bg-[#F5F6FA] text-slate-900 antialiased">
@@ -278,10 +417,18 @@ export default function Admin({ event = DEMO_EVENT, initialSection = 'dashboard'
                 <CalendarDays size={14} className="shrink-0 text-[#E20074]" aria-hidden="true" />
                 <span className="truncate">{event.name}</span>
               </span>
-              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#E20074]/10 px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#E20074]">
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-emerald-700">
                 <ShieldCheck size={13} aria-hidden="true" />
-                Preview
+                Signed in
               </span>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-[#E20074]/40 hover:text-[#E20074] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E20074]"
+              >
+                <LogOut size={14} aria-hidden="true" />
+                <span className="hidden sm:inline">Logout</span>
+              </button>
             </div>
           </div>
         </header>
@@ -304,8 +451,8 @@ export default function Admin({ event = DEMO_EVENT, initialSection = 'dashboard'
           )}
 
           <p className="mt-8 border-t border-slate-200 pt-5 text-xs leading-relaxed text-slate-400">
-            SenseEvent admin · milestone 1 · local navigation and layout only. No authentication, CRUD or API requests
-            are made on this screen.
+            SenseEvent admin · signed in via the admin API. Event data is still demo configuration; creating and
+            editing records arrives in a later milestone.
           </p>
         </main>
       </div>
