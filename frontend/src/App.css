@@ -1,0 +1,29 @@
+.event{max-width:1184px;margin:auto;padding:0 clamp(16px,4vw,56px) 72px}
+.event header,.brand,.action,.heading,.room,.pick,.switch{display:flex;align-items:center}
+.event header{height:76px;justify-content:space-between;font-weight:650}
+.brand{gap:8px;font-size:19px;letter-spacing:-.7px}
+.brand svg{background:#e20074;color:white;padding:3px;width:27px;height:27px}
+.poster{isolation:isolate;position:relative;overflow:hidden;background:#20172e;color:#fff;border-radius:18px}
+.poster-copy{position:relative;padding:clamp(30px,6vw,78px)}
+.poster h1{font-size:clamp(3.4rem,8.8vw,7.4rem);font-weight:850;line-height:.88;letter-spacing:-.065em;margin:0}
+.action{width:fit-content;gap:18px;background:white;color:#22172e;border-radius:30px;padding:12px 18px;font-weight:650;margin-top:28px}
+.waves{position:absolute;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(ellipse at 95% 90%,#85104e,transparent 58%)}
+.waves i{position:absolute;width:58%;height:150%;top:-26%;right:calc(-27% + var(--i)*1.4%);border:2px solid #ff3e9e;border-radius:50%;transform:rotate(32deg);opacity:.78}
+.schedule{padding-top:40px;scroll-margin-top:12px}
+.heading{justify-content:space-between;gap:14px;flex-wrap:wrap}
+.heading h2{font-size:clamp(32px,4vw,48px);letter-spacing:-.055em;font-weight:750}
+.switch{background:#e8e7ed;border-radius:24px;padding:4px}
+.switch button{padding:7px 14px;border-radius:20px;font-size:14px}
+.switch button[aria-pressed=true]{background:white;font-weight:650}
+.hint,.room{color:#585461}
+.hint{margin:6px 0 18px}
+.schedule ul{list-style:none;margin:0;padding:0 20px;background:white;border:1px solid #dedce4;border-radius:14px}
+.schedule li{display:grid;grid-template-columns:minmax(115px,21%) 1fr auto;align-items:center;gap:16px;padding:18px 0}
+.schedule li + li{border-top:1px solid #e9e6ec}
+.time{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}
+.detail h3{font-size:19px;font-weight:680;letter-spacing:-.025em}
+.room,.pick{gap:5px;font-size:14px}
+.pick,.choose{color:#a90057;font-weight:650;padding:9px}
+.pick[aria-pressed=true]{background:#fff0f6;border-radius:8px}
+.choose{margin-top:10px}
+@media(max-width:600px){.schedule li{grid-template-columns:1fr auto;gap:3px 8px}.time{grid-column:1/-1}.poster-copy{background:linear-gradient(90deg,#20172e 12%,transparent)}.event header{height:62px}}
