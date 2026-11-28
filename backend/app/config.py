@@ -15,14 +15,34 @@ ENV = os.getenv("ENV", "development").strip().lower()
 
 DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'app.db'}")
 
-CORS_ORIGINS = [
-    o.strip()
-    for o in os.getenv(
-        "CORS_ORIGINS",
-        "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000",
-    ).split(",")
-    if o.strip()
-]
+# Дозволені origin-и для CORS. За замовчуванням — Vite dev-сервер.
+DEFAULT_CORS_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
+
+
+def parse_origins(raw: str) -> list[str]:
+    """Розбирає список origin-ів: кома як розділювач, без пробілів і хвостових слешів.
+
+    Starlette порівнює заголовок Origin точно, тому "https://x.app/" ніколи не
+    збігається з "https://x.app" — браузер отримує відмову без жодного запису в
+    логах. Нормалізуємо значення заздалегідь, щоб зайвий слеш у змінній
+    середовища не ламав CORS. Дублікати прибираємо, порядок зберігаємо.
+    """
+    origins: list[str] = []
+    for item in raw.split(","):
+        origin = item.strip().rstrip("/")
+        if origin and origin not in origins:
+            origins.append(origin)
+    return origins
+
+
+CORS_ORIGINS = parse_origins(os.getenv("CORS_ORIGINS", DEFAULT_CORS_ORIGINS))
+
+if ENV == "production" and "CORS_ORIGINS" not in os.environ:
+    logger.warning(
+        "CORS_ORIGINS не задано: дозволені лише локальні origin-и. "
+        "Браузер на публічному домені отримає 'Disallowed CORS origin'. "
+        "Задайте CORS_ORIGINS=https://<публічний-фронт>,... у змінних сервісу."
+    )
 
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "admin")
