@@ -1,3 +1,4 @@
+import { usePublicCopy } from '../../../i18n/language.js'
 import { useCallback, useEffect, useRef } from 'react'
 import {
   AlertTriangle,
@@ -18,6 +19,7 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])'
 
 export function SessionDetails({ session, room, speaker, clashes, timezone, rooms, isFavorite, onClose, onToggleFavorite }) {
+  const copy = usePublicCopy()
   const dialogRef = useRef(null)
   const closeRef = useRef(null)
   const returnFocusRef = useRef(null)
@@ -76,7 +78,7 @@ export function SessionDetails({ session, room, speaker, clashes, timezone, room
         aria-labelledby="session-details-title"
         onKeyDown={handleKeyDown}
       >
-        <button ref={closeRef} type="button" className={styles.close} onClick={onClose} aria-label="Close session details">
+        <button ref={closeRef} type="button" className={styles.close} onClick={onClose} aria-label={copy("Close session details")}>
           <X size={18} aria-hidden="true" />
         </button>
 
@@ -97,7 +99,7 @@ export function SessionDetails({ session, room, speaker, clashes, timezone, room
           <div className={styles.dialogMetaRow}>
             <Clock size={16} aria-hidden="true" />
             <span>
-              <span className={styles.dialogMetaLabel}>Time</span>
+              <span className={styles.dialogMetaLabel}>{copy("Time")}</span>
               {formatTimeRange(session.start_time, session.end_time, timezone)} ·{' '}
               {formatDuration(session.start_time, session.end_time)}
             </span>
@@ -106,7 +108,7 @@ export function SessionDetails({ session, room, speaker, clashes, timezone, room
             <div className={styles.dialogMetaRow}>
               <MapPin size={16} aria-hidden="true" />
               <span>
-                <span className={styles.dialogMetaLabel}>Room</span>
+                <span className={styles.dialogMetaLabel}>{copy("Room")}</span>
                 {room.name}
                 {room.location ? ` — ${room.location}` : ''}
               </span>
@@ -138,7 +140,7 @@ export function SessionDetails({ session, room, speaker, clashes, timezone, room
           <div className={styles.clash} role="note">
             <AlertTriangle size={18} className={styles.clashIcon} aria-hidden="true" />
             <div>
-              <p className={styles.clashTitle}>Overlaps another saved session</p>
+              <p className={styles.clashTitle}>{copy("Overlaps another saved session")}</p>
               <p className={styles.clashText}>
                 {clashes.map((item) => item.title).join(', ')}
               </p>

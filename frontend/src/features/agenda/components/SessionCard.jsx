@@ -1,9 +1,11 @@
+import { usePublicCopy } from '../../../i18n/language.js'
 import { AlertTriangle, CalendarPlus, Check, Clock, MapPin, User } from 'lucide-react'
 import { formatDuration, formatTimeRange } from '../../../services/datetime.js'
 import { roomAccent } from '../lib/rooms.js'
 import styles from '../agenda.module.css'
 
 export function SessionCard({ session, room, speaker, timezone, rooms, isFavorite, isLive, hasClash, onOpen, onToggleFavorite }) {
+  const copy = usePublicCopy()
   const cardClass = [
     styles.card,
     isLive ? styles.cardLive : '',
@@ -44,7 +46,7 @@ export function SessionCard({ session, room, speaker, timezone, rooms, isFavorit
               <User size={14} aria-hidden="true" /> {speaker.name}
             </span>
           ) : (
-            <span>No speaker</span>
+            <span>{copy("No speaker")}</span>
           )}
           <span>
             <Clock size={14} aria-hidden="true" /> {formatTimeRange(session.start_time, session.end_time, timezone)}

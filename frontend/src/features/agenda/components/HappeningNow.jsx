@@ -1,9 +1,11 @@
+import { usePublicCopy } from '../../../i18n/language.js'
 import { CalendarPlus, Clock, MapPin } from 'lucide-react'
 import { formatDuration, formatTimeRange } from '../../../services/datetime.js'
 import styles from '../agenda.module.css'
 
 /** Happening Now / Up next. Дані бере з серверного /api/sessions/now. */
 export function HappeningNow({ mode, sessions, roomsById, timezone, onOpen, onToggleFavorite, isFavorite }) {
+  const copy = usePublicCopy()
   if (!sessions.length) return null
 
   const isLiveMode = mode === 'live'
@@ -13,7 +15,7 @@ export function HappeningNow({ mode, sessions, roomsById, timezone, onOpen, onTo
       <div className={styles.nowHead}>
         {isLiveMode && <span className={styles.liveDot} aria-hidden="true" />}
         <h2 className={styles.nowTitle}>
-          {isLiveMode ? 'Happening now' : 'Up next'}
+          {isLiveMode ? copy("Happening now") : copy("Up next")}
           <span className={styles.srOnly}>{isLiveMode ? ' — sessions live right now' : ' — next session'}</span>
         </h2>
       </div>
