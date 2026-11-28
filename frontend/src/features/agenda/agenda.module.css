@@ -295,6 +295,25 @@
   color: #a90057;
 }
 
+.exportCal {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #f3b8d3;
+  background: #fff0f6;
+  font-size: 14px;
+  font-weight: 650;
+  color: #a90057;
+  text-decoration: none;
+}
+
+.exportCal:hover {
+  background: #ffe3ef;
+}
+
 .rooms {
   display: flex;
   gap: 8px;

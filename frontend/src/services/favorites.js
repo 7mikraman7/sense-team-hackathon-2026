@@ -60,6 +60,11 @@ export function getConflicts(userId = getUserId(), { signal } = {}) {
   )
 }
 
+/** Посилання на .ics з обраними сесіями (бекенд: GET /api/favorites/export.ics). */
+export function favoritesCalendarUrl(userId = getUserId()) {
+  return buildUrl('/api/favorites/export.ics', { user_id: userId })
+}
+
 /** URL для адмін-перевірки у консолі (не використовується в UI). */
 export function favoritesUrl(userId = getUserId()) {
   return buildUrl('/api/favorites', { user_id: userId })

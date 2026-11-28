@@ -28,6 +28,8 @@
 .pick,.choose{color:#a90057;font-weight:650;padding:9px}
 .pick[aria-pressed=true]{background:#fff0f6;border-radius:8px}
 .choose{margin-top:10px}
+.export-cal{display:inline-flex;align-items:center;gap:7px;margin:0 0 14px;padding:10px 14px;border:1px solid #f3b8d3;border-radius:10px;background:#fff0f6;color:#a90057;font-size:14px;font-weight:650;text-decoration:none}
+.export-cal:hover{background:#ffe3ef}
 /* Найближча наступна сесія: відділена від поточних, з відліком до початку. */
 .upnext{background:#fbf7fb;grid-template-rows:auto}
 .upnext .time{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
