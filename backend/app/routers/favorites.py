@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
 from .. import models
+from ..ics import build_ics
 from ..database import get_db
 from ..errors import not_found
 from ..schemas import FavoriteIn
@@ -48,6 +49,25 @@ def add_favorite(body: FavoriteIn, response: Response, db: DbSession = Depends(g
         db.add(models.Favorite(user_id=body.user_id, session_id=body.session_id))
         db.commit()
     return ok(session_out(session, ZoneCache(db)))
+
+
+@router.get("/export.ics")
+def export_favorites_ics(user_id: str = UserId, db: DbSession = Depends(get_db)):
+    """Обрані сесії як календарний файл .ics (Google/Apple Calendar, Outlook).
+    Немає обраних — валідний порожній календар, не помилка."""
+    sessions = _favorite_sessions(db, user_id)
+    room_ids = {s.room_id for s in sessions}
+    speaker_ids = {s.speaker_id for s in sessions if s.speaker_id}
+    rooms = {r.id: r for r in db.scalars(select(models.Room).where(models.Room.id.in_(room_ids)))}
+    speakers = {
+        sp.id: sp
+        for sp in db.scalars(select(models.Speaker).where(models.Speaker.id.in_(speaker_ids)))
+    }
+    return Response(
+        content=build_ics(sessions, rooms, speakers),
+        media_type="text/calendar; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="my-agenda.ics"'},
+    )
 
 
 # /conflicts оголошено до /{session_id}, щоб шляхи не перетиналися

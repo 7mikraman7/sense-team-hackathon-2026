@@ -186,8 +186,11 @@ id це цілі числа. Сесія має одного спікера. Де
 | `POST /api/favorites` `{"user_id": "...", "session_id": 2}` | повертає збережену Session в `data`; перше додавання 201, повторне 200 (дубля не створює); неіснуюча сесія 404 |
 | `DELETE /api/favorites/{session_id}?user_id=` | 204, ідемпотентно (навіть якщо вже немає) |
 | `GET /api/favorites/conflicts?user_id=` | пари обраних сесій, що перетинаються |
+| `GET /api/favorites/export.ics?user_id=` | обрані сесії як календарний файл `.ics` (не JSON), див. нижче |
 
 Конфлікти: сесії перетинаються, якщо `a.start_time < b.end_time && b.start_time < a.end_time` (порівняння як моментів часу). Сесія, що починається рівно тоді, коли інша закінчується, сумісна. Кожна пара один раз, `session_a.id < session_b.id`, пари впорядковані за (`id_a`, `id_b`). Фронтенд може застосувати те саме правило локально.
+
+Експорт у календар: `GET /api/favorites/export.ics?user_id=...` віддає файл `text/calendar` із заголовком `Content-Disposition: attachment; filename="my-agenda.ics"`. Одна обрана сесія = одна подія (`VEVENT`): назва, час початку і кінця в UTC (календар сам показує в поясі користувача), кімната в `LOCATION`, спікер, опис і посилання на презентацію в `DESCRIPTION`. Фронтенду достатньо посилання `<a href="{API}/api/favorites/export.ics?user_id=...">` (браузер завантажить файл, Google/Apple Calendar і Outlook відкривають його напряму). Немає обраних: 200 і порожній календар. Немає `user_id`: 422 у звичайному форматі помилок.
 
 Демо: обрати сесії 2, 3 і 4. `GET /api/favorites` повертає 3 сесії, `conflicts` одну пару (2 і 3):
 ```json
@@ -259,7 +262,7 @@ id це цілі числа. Сесія має одного спікера. Де
       "title": "Lunch moved",
       "message": "Lunch starts at 12:15 in the Main Stage foyer.",
       "priority": "important",
-      "created_at": "2026-11-28T18:14:15+01:00"
+      "created_at": "2026-11-28T19:14:11+01:00"
     }
   ],
   "count": 1
@@ -357,7 +360,7 @@ Endpoints з префіксом `/api/admin/`, окрім входу, потре
     "title": "Lunch moved",
     "message": "Lunch starts at 12:15 in the Main Stage foyer.",
     "priority": "important",
-    "created_at": "2026-11-28T18:14:15+01:00"
+    "created_at": "2026-11-28T19:14:11+01:00"
   }
 }
 ```
