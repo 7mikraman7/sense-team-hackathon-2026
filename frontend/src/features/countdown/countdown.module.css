@@ -1,0 +1,209 @@
+/*
+ * Відлік у hero-секції головної сторінки.
+ *
+ * CSS Modules ізолює класи, тому глобальні стилі не змінюються. Кольори
+ * винесені в локальні змінні --cd-*, щоб майбутня темна тема могла
+ * перевизначити їх ззовні (.countdown { --cd-label: ... }) без правок файлу.
+ *
+ * Контраст на фоні hero #20172e:
+ *   числа   #ffffff  17.2:1
+ *   підписи #ff6fb5   6.7:1  (акцент #E20074 як текст дає лише 3.7:1)
+ *   смужка  #E20074  — декоративна, тексту не несе
+ */
+
+.countdown {
+  --cd-tile-bg: rgba(255, 255, 255, 0.07);
+  --cd-tile-line: rgba(255, 255, 255, 0.14);
+  --cd-value: #ffffff;
+  --cd-label: #ff6fb5;
+  --cd-accent: #e20074;
+  --cd-radius: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin-top: 26px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cd-label);
+}
+
+.label svg {
+  flex: none;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  position: relative;
+  min-width: 0;
+  padding: 10px 6px 9px;
+  overflow: hidden;
+  border: 1px solid var(--cd-tile-line);
+  border-radius: var(--cd-radius);
+  background: var(--cd-tile-bg);
+  text-align: center;
+}
+
+/* Магнієва смужка замінює кольоровий текст: контраст не потрібен. */
+.tile::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--cd-accent);
+}
+
+.value {
+  display: block;
+  font-size: clamp(1.3rem, 4vw, 1.8rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--cd-value);
+  /* Табличні цифри: ширина не змінюється, коли 59 стає 60. */
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.unit {
+  display: block;
+  margin-top: 4px;
+  overflow: hidden;
+  font-size: clamp(9px, 2vw, 11px);
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cd-label);
+}
+
+/* Статуси: іконка + текст, тому колір ніколи не єдиний сигнал. */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  margin: 0;
+  padding: 10px 15px;
+  border: 1px solid var(--cd-tile-line);
+  border-radius: 999px;
+  background: var(--cd-tile-bg);
+  color: var(--cd-value);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.status svg {
+  flex: none;
+  color: var(--cd-label);
+}
+
+.statusLive {
+  border-color: var(--cd-accent);
+}
+
+/* Крапка стану "триває" — статична, без пульсації. */
+.statusLive::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cd-accent);
+  box-shadow: 0 0 0 3px rgba(226, 0, 116, 0.28);
+}
+
+.statusText {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-width: 0;
+}
+
+.statusText strong {
+  font-weight: 800;
+}
+
+.message {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: #f2e1ec;
+}
+
+@media (max-width: 480px) {
+  .countdown {
+    gap: 10px 12px;
+    margin-top: 20px;
+  }
+
+  .tiles {
+    gap: 6px;
+    max-width: 100%;
+  }
+
+  .tile {
+    padding: 8px 3px 7px;
+    border-radius: 9px;
+  }
+
+  .status {
+    padding: 9px 12px;
+    font-size: 14px;
+  }
+
+  .message {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 340px) {
+  .tiles {
+    gap: 5px;
+  }
+
+  .tile {
+    padding: 8px 2px 6px;
+  }
+
+  .unit {
+    letter-spacing: 0.02em;
+  }
+}
+
+/* Зменшений рух: у відліку немає анімацій, тут лише страховка від
+   успадкованих ефектів hero. */
+@media (prefers-reduced-motion: reduce) {
+  .countdown,
+  .countdown *,
+  .countdown *::before,
+  .countdown *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -12,6 +12,7 @@ import { getSessionsNow } from './services/schedule.js'
 import { withNextUp } from './features/agenda/lib/sessions.js'
 import { useNow } from './features/agenda/hooks/useNow.js'
 import AssistantWidget from './features/assistant/AssistantWidget.jsx'
+import ConferenceCountdown from './features/countdown/ConferenceCountdown.jsx'
 import './App.css'
 
 const demoTime = import.meta.env.VITE_DEMO_TIME || undefined
@@ -173,6 +174,11 @@ export default function App() {
             <p className="event-meta">{[eventDate, event.location].filter(Boolean).join(' · ')}</p>
           )}
           <Link className="action" to="/agenda">View agenda <ArrowDown size={17} /></Link>
+          <ConferenceCountdown
+            event={event}
+            sessions={sessions}
+            now={demoTime ? new Date(demoTime) : undefined}
+          />
         </div>
       </section>
       {!isLoading && schedule?.eventError && (
