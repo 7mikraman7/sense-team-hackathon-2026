@@ -74,7 +74,9 @@ python -m app.seed --reset              # або: python -m app.seed --reset ш�
 
 `ENV` (`development` за замовчуванням; на сервері **`production`**: бекенд не стартує, якщо `ADMIN_PASSWORD` слабкий (< 10 символів, `admin` тощо) або `JWT_SECRET` не заданий чи коротший за 32 символи),
 `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `JWT_SECRET` (**обов'язково змінити на деплої**),
-`DATABASE_URL`, `CORS_ORIGINS` (через кому), `SEED_FILE`.
+`DATABASE_URL`, `CORS_ORIGINS` (через кому), `SEED_FILE`,
+`LOGIN_MAX_ATTEMPTS` (5) і `LOGIN_WINDOW_SECONDS` (60): після стількох невдалих входів з однієї IP відповідь 429;
+`TRUST_PROXY=true` лише якщо бекенд стоїть за proxy хостингу (тоді IP береться з `X-Forwarded-For`, інакше всі клієнти матимуть адресу проксі).
 На хостингу файл бази має лежати на постійному диску, інакше зміни з адмінки зникнуть після перезапуску.
 
 ## Ще не реалізовано
