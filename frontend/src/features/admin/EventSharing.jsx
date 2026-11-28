@@ -1,72 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Check, Copy, Download, LoaderCircle, QrCode, ScanLine, TriangleAlert } from 'lucide-react'
 import QRCode from 'qrcode'
+import { PUBLIC_EVENT_URL, PUBLIC_EVENT_URL_ERROR } from '../../services/publicUrl.js'
+import { qrOptions } from '../../services/qr.js'
 
 const CARD = 'rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/50'
 const BUTTON =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E20074] disabled:cursor-not-allowed disabled:opacity-55'
 
-/** Deployed public site; used whenever `VITE_PUBLIC_EVENT_URL` is not configured. */
-const APPROVED_PUBLIC_EVENT_URL = 'https://luminous-perfection-production-c60f74d6.up.railway.app/'
-
 const PREVIEW_SIZE = 224
 const PREVIEW_RENDER_WIDTH = 512
 const EXPORT_RENDER_WIDTH = 1024
 
-// Standard quiet zone (4 modules) and level M keep the symbol reliable when scanned
-// from a screen or a printed badge. Colour stays pure black on white on purpose.
-const QR_MARGIN = 4
-const QR_ERROR_CORRECTION = 'M'
-const QR_COLORS = { dark: '#000000', light: '#FFFFFF' }
-
 const FEEDBACK_TIMEOUT_MS = 6000
-
-function qrOptions(width) {
-  return {
-    width,
-    margin: QR_MARGIN,
-    errorCorrectionLevel: QR_ERROR_CORRECTION,
-    color: QR_COLORS,
-  }
-}
-
-/**
- * Resolves the address the QR code encodes. The public site is the same page for
- * every selected event, so nothing event-specific is appended to it. Query strings
- * and fragments are dropped so a share link can never carry tracking parameters.
- *
- * @param {unknown} rawValue `VITE_PUBLIC_EVENT_URL`
- * @returns {{ url: string|null, error: string|null }}
- */
-function resolvePublicEventUrl(rawValue) {
-  const value = typeof rawValue === 'string' ? rawValue.trim() : ''
-  if (!value) return { url: APPROVED_PUBLIC_EVENT_URL, error: null }
-
-  let parsed
-  try {
-    parsed = new URL(value)
-  } catch {
-    return { url: null, error: 'VITE_PUBLIC_EVENT_URL is not a valid absolute URL.' }
-  }
-
-  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-    return { url: null, error: 'VITE_PUBLIC_EVENT_URL must use http:// or https://.' }
-  }
-
-  if (parsed.username || parsed.password) {
-    return { url: null, error: 'VITE_PUBLIC_EVENT_URL must not contain credentials.' }
-  }
-
-  if (/^\/admin(\/|$)/i.test(parsed.pathname)) {
-    return { url: null, error: 'VITE_PUBLIC_EVENT_URL must point to the public site, not the admin console.' }
-  }
-
-  return { url: `${parsed.origin}${parsed.pathname}`, error: null }
-}
-
-const { url: PUBLIC_EVENT_URL, error: PUBLIC_EVENT_URL_ERROR } = resolvePublicEventUrl(
-  import.meta.env.VITE_PUBLIC_EVENT_URL,
-)
 
 /** `TECH FORWARD` -> `tech-forward-qr.png`; falls back to a generic, safe name. */
 function buildQrFileName(eventName) {
