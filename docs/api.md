@@ -22,6 +22,7 @@
 |---|---|---|
 | 401 | `unauthorized` | немає, недійсний або прострочений токен; невірний логін чи пароль |
 | 404 | `not_found` | запису з таким id немає |
+| 429 | `too_many_attempts` | забагато невдалих спроб входу (див. нижче) |
 | 409 | `room_conflict` | зал уже зайнятий у цей час |
 | 409 | `in_use` | не можна видалити запис, на який посилаються інші |
 | 422 | `validation_error` | невірні або відсутні поля (зокрема `priority` не з `normal`/`important`/`urgent`), `end_time` не пізніше за `start_time`, невідомі `room_id`/`speaker_id`/`event_id`, `date` не `YYYY-MM-DD`, `at` не ISO 8601 |
@@ -258,7 +259,7 @@ id це цілі числа. Сесія має одного спікера. Де
       "title": "Lunch moved",
       "message": "Lunch starts at 12:15 in the Main Stage foyer.",
       "priority": "important",
-      "created_at": "2026-11-28T14:42:40+01:00"
+      "created_at": "2026-11-28T15:18:14+01:00"
     }
   ],
   "count": 1
@@ -280,6 +281,7 @@ Endpoints з префіксом `/api/admin/`, окрім входу, потре
   }
 }
 ```
+Захист від підбору пароля: після 5 невдалих спроб входу з однієї IP-адреси за 60 секунд сервер відповідає 429 `too_many_attempts` із заголовком `Retry-After` (секунд до наступної спроби), навіть якщо далі ввести правильний пароль. Успішний вхід скидає лічильник. Фронтенд показує `error.message` і не дозволяє повторити запит до кінця очікування.
 ```json
 {
   "error": {
@@ -355,7 +357,7 @@ Endpoints з префіксом `/api/admin/`, окрім входу, потре
     "title": "Lunch moved",
     "message": "Lunch starts at 12:15 in the Main Stage foyer.",
     "priority": "important",
-    "created_at": "2026-11-28T14:42:40+01:00"
+    "created_at": "2026-11-28T15:18:14+01:00"
   }
 }
 ```

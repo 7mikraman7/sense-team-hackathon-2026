@@ -1,6 +1,6 @@
 """Адмін-ендпоінти (потрібен JWT): вхід і CRUD для подій, сесій, залів, спікерів.
 Презентації та фото — це поля presentation_url / photos_url сесії (редагуються через PUT сесії)."""
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session as DbSession
 
@@ -8,7 +8,13 @@ from .. import config, models
 from ..database import get_db
 from ..errors import ApiError, not_found, validation_error
 from ..schemas import AnnouncementIn, EventIn, LoginIn, RoomIn, SessionIn, SpeakerIn
-from ..security import check_credentials, create_token, require_admin
+from ..security import (
+    check_credentials,
+    client_key,
+    create_token,
+    login_limiter,
+    require_admin,
+)
 from ..serializers import (
     ZoneCache,
     announcement_out,
@@ -25,9 +31,20 @@ router = APIRouter(prefix="/api/admin", dependencies=[Depends(require_admin)])
 
 
 @login_router.post("/login")
-def login(body: LoginIn):
+def login(body: LoginIn, request: Request):
+    key = client_key(request)
+    wait = login_limiter.retry_after(key)
+    if wait:  # заблоковано: навіть правильний пароль не перевіряємо
+        raise ApiError(
+            429,
+            "too_many_attempts",
+            f"Too many failed login attempts. Try again in {wait} seconds.",
+            headers={"Retry-After": str(wait)},
+        )
     if not check_credentials(body.username, body.password):
+        login_limiter.record_failure(key)
         raise ApiError(401, "unauthorized", "Invalid username or password")
+    login_limiter.reset(key)  # успішний вхід скидає лічильник
     return ok(
         {
             "access_token": create_token(body.username),
