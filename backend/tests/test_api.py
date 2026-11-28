@@ -15,11 +15,13 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from app.database import Base, engine  # noqa: E402
 from app.main import app  # noqa: E402
+from app.security import login_limiter  # noqa: E402
 
 
 @pytest.fixture()
 def client():
     Base.metadata.drop_all(engine)
+    login_limiter.reset()
     with TestClient(app) as c:  # lifespan: create_all + seed
         yield c
 
@@ -286,6 +288,41 @@ def test_production_guard():
     assert good.returncode == 0, good.stderr
     dev = run({})  # development працює з дефолтами
     assert dev.returncode == 0
+
+
+def test_login_rate_limit(client, monkeypatch):
+    clock = [1000.0]
+    monkeypatch.setattr(login_limiter, "_now", lambda: clock[0])
+    bad = {"username": "admin", "password": "wrong"}
+    good = {"username": "admin", "password": "secret"}
+
+    for _ in range(4):  # 4 невдалі, потім успіх скидає лічильник
+        assert client.post("/api/admin/login", json=bad).status_code == 401
+    assert client.post("/api/admin/login", json=good).status_code == 200
+    for _ in range(5):
+        assert client.post("/api/admin/login", json=bad).status_code == 401
+
+    r = client.post("/api/admin/login", json=bad)  # 6-та підряд -> блок
+    assert r.status_code == 429
+    assert r.json()["error"]["code"] == "too_many_attempts"
+    assert int(r.headers["retry-after"]) >= 1
+    assert client.post("/api/admin/login", json=good).status_code == 429  # навіть правильний пароль
+
+    clock[0] += 61  # вікно минуло
+    assert client.post("/api/admin/login", json=good).status_code == 200
+    assert client.post("/api/admin/login", json=bad).status_code == 401  # знову рахується з нуля
+
+
+def test_login_limit_is_per_ip(client, monkeypatch):
+    monkeypatch.setattr("app.security.config.TRUST_PROXY", True)
+    bad = {"username": "admin", "password": "wrong"}
+    for _ in range(5):
+        client.post("/api/admin/login", json=bad, headers={"X-Forwarded-For": "6.6.6.6"})
+    assert client.post("/api/admin/login", json=bad, headers={"X-Forwarded-For": "6.6.6.6"}).status_code == 429
+    # інша адреса не заблокована; підроблена ліва адреса не допомагає обійти ліміт
+    assert client.post("/api/admin/login", json=bad, headers={"X-Forwarded-For": "7.7.7.7"}).status_code == 401
+    spoof = {"X-Forwarded-For": "1.2.3.4, 6.6.6.6"}
+    assert client.post("/api/admin/login", json=bad, headers=spoof).status_code == 429
 
 
 def test_cors_for_vite(client):
