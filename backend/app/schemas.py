@@ -1,8 +1,27 @@
 """Схеми вхідних даних (тіла POST/PUT)."""
 from datetime import date, datetime
 from typing import Literal
+from urllib.parse import urlparse
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+
+def clean_http_url(value):
+    """Порожнє -> None. Дозволені лише http:// і https:// з хостом.
+    Це захищає від посилань типу javascript:... або data:..., якщо фронтенд виведе їх як <a href>."""
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError("must be a string")
+    value = value.strip()
+    if not value:
+        return None
+    if len(value) > 500:
+        raise ValueError("URL is too long (max 500 characters)")
+    parsed = urlparse(value)
+    if parsed.scheme.lower() not in ("http", "https") or not parsed.netloc:
+        raise ValueError("must be an http:// or https:// URL")
+    return value
 
 
 class _In(BaseModel):
@@ -34,6 +53,11 @@ class SpeakerIn(_In):
     bio: str | None = None
     photo_url: str | None = None
 
+    @field_validator("photo_url", mode="before")
+    @classmethod
+    def _check_photo_url(cls, v):
+        return clean_http_url(v)
+
 
 class SessionIn(_In):
     title: str = Field(min_length=1, max_length=300)
@@ -48,8 +72,8 @@ class SessionIn(_In):
 
     @field_validator("presentation_url", "photos_url", mode="before")
     @classmethod
-    def _empty_to_none(cls, v):
-        return v or None
+    def _check_urls(cls, v):
+        return clean_http_url(v)
 
 
 class LoginIn(_In):

@@ -72,6 +72,7 @@ python -m app.seed --reset              # або: python -m app.seed --reset ш�
 
 ## Змінні середовища
 
+`ENV` (`development` за замовчуванням; на сервері **`production`**: бекенд не стартує, якщо `ADMIN_PASSWORD` слабкий (< 10 символів, `admin` тощо) або `JWT_SECRET` не заданий чи коротший за 32 символи),
 `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `JWT_SECRET` (**обов'язково змінити на деплої**),
 `DATABASE_URL`, `CORS_ORIGINS` (через кому), `SEED_FILE`.
 На хостингу файл бази має лежати на постійному диску, інакше зміни з адмінки зникнуть після перезапуску.

@@ -8,7 +8,10 @@ from dotenv import load_dotenv
 logger = logging.getLogger("app.config")
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / ".env")  # необов'язковий файл backend/.env
+load_dotenv(os.getenv("ENV_FILE", BASE_DIR / ".env"))  # необов'язковий файл backend/.env
+
+# "development" (за замовчуванням) або "production" (на сервері: суворіші перевірки)
+ENV = os.getenv("ENV", "development").strip().lower()
 
 DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'app.db'}")
 
@@ -32,8 +35,41 @@ SEED_FILE = Path(
     os.getenv("SEED_FILE", str(BASE_DIR.parent / "data" / "techforward.json"))
 )
 
-if "ADMIN_PASSWORD" not in os.environ or "JWT_SECRET" not in os.environ:
+WEAK_PASSWORDS = {"admin", "password", "change-me", "changeme", "secret", "123456", "12345678"}
+DEFAULT_JWT_SECRET = "dev-only-secret-change-me-before-deploy-0123456789"
+
+
+def production_problems(admin_password: str, jwt_secret: str, *, password_set: bool, secret_set: bool) -> list[str]:
+    """Повертає список проблем із секретами (порожній = усе гаразд)."""
+    problems = []
+    if not password_set:
+        problems.append("ADMIN_PASSWORD is not set")
+    elif admin_password.lower() in WEAK_PASSWORDS or "change-me" in admin_password.lower():
+        problems.append("ADMIN_PASSWORD is a default/weak value")
+    elif len(admin_password) < 10:
+        problems.append("ADMIN_PASSWORD must be at least 10 characters")
+    if not secret_set:
+        problems.append("JWT_SECRET is not set")
+    elif jwt_secret == DEFAULT_JWT_SECRET or "change-me" in jwt_secret.lower():
+        problems.append("JWT_SECRET is a default/example value")
+    elif len(jwt_secret) < 32:
+        problems.append("JWT_SECRET must be at least 32 characters")
+    return problems
+
+
+_password_set = "ADMIN_PASSWORD" in os.environ
+_secret_set = "JWT_SECRET" in os.environ
+
+if ENV == "production":
+    _problems = production_problems(
+        ADMIN_PASSWORD, JWT_SECRET, password_set=_password_set, secret_set=_secret_set
+    )
+    if _problems:
+        raise RuntimeError(
+            "Unsafe production configuration, refusing to start:\n- " + "\n- ".join(_problems)
+        )
+elif not (_password_set and _secret_set):
     logger.warning(
-        "Використовуються дефолтні ADMIN_PASSWORD/JWT_SECRET. "
-        "На деплої обов'язково задайте свої значення."
+        "Використовуються дефолтні ADMIN_PASSWORD/JWT_SECRET (режим development). "
+        "На сервері задайте свої значення і ENV=production."
     )
