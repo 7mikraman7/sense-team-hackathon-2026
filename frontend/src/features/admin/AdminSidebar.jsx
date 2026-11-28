@@ -1,7 +1,5 @@
 import { CalendarDays, Sparkles, X } from 'lucide-react'
 
-const STATUS_DOT = 'after:absolute after:right-3 after:top-1/2 after:size-1.5 after:-translate-y-1/2 after:rounded-full after:bg-amber-300/80'
-
 export default function AdminSidebar({
   sections,
   activeSectionId,
@@ -20,6 +18,21 @@ export default function AdminSidebar({
     const isActive = section.id === activeSectionId
     const isAccount = variant === 'account'
 
+    if (isAccount) {
+      return (
+        <li key={section.id}>
+          <button
+            type="button"
+            onClick={() => onNavigate(section.id)}
+            className="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-white/65 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E20074]"
+          >
+            <Icon size={18} aria-hidden="true" className="text-white/45 group-hover:text-white/80" />
+            <span className="flex-1 truncate">{section.label}</span>
+          </button>
+        </li>
+      )
+    }
+
     return (
       <li key={section.id}>
         <button
@@ -31,7 +44,6 @@ export default function AdminSidebar({
             isActive
               ? 'bg-[#E20074] text-white shadow-lg shadow-[#E20074]/25'
               : 'text-white/65 hover:bg-white/10 hover:text-white',
-            !isActive && !isAccount && section.status !== 'ready' ? STATUS_DOT : '',
           ].join(' ')}
         >
           <Icon
@@ -40,12 +52,6 @@ export default function AdminSidebar({
             className={isActive ? 'text-white' : 'text-white/45 group-hover:text-white/80'}
           />
           <span className="flex-1 truncate">{section.label}</span>
-          {!isActive && section.status !== 'ready' ? <span className="sr-only">(coming soon)</span> : null}
-          {isActive && section.status !== 'ready' ? (
-            <span className="rounded-md bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide">
-              Soon
-            </span>
-          ) : null}
         </button>
       </li>
     )
@@ -111,7 +117,7 @@ export default function AdminSidebar({
           <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/30">Account</p>
           <ul>{accountSections.map((section) => renderSection(section, 'account'))}</ul>
           <p className="px-3 pt-3 text-[11px] leading-relaxed text-white/30">
-            Frontend milestone · admin API not connected
+            Signed in for this browser tab · session ends on logout
           </p>
         </div>
       </aside>

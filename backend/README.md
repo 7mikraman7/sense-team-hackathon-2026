@@ -42,6 +42,7 @@ python -m app.seed --reset              # або: python -m app.seed --reset ш�
 | `GET /api/rooms?event_id=`, `/api/rooms/{id}` | зали |
 | `GET /api/speakers`, `/api/speakers/{id}` | спікери |
 | `GET /api/announcements?event_id=` | оголошення, нові спочатку |
+| `POST /api/ai/chat` `{"message": "..."}` | AI-асистент (PERUN), без авторизації, див. розділ нижче |
 
 ## Обрані (анонімний `user_id` з localStorage)
 
@@ -72,11 +73,19 @@ python -m app.seed --reset              # або: python -m app.seed --reset ш�
 
 ## Змінні середовища
 
+`ENV` (`development` за замовчуванням; на сервері **`production`**: бекенд не стартує, якщо `ADMIN_PASSWORD` слабкий (< 10 символів, `admin` тощо) або `JWT_SECRET` не заданий чи коротший за 32 символи),
 `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `JWT_SECRET` (**обов'язково змінити на деплої**),
-`DATABASE_URL`, `CORS_ORIGINS` (через кому), `SEED_FILE`.
+`DATABASE_URL`, `CORS_ORIGINS` (через кому), `SEED_FILE`,
+`LOGIN_MAX_ATTEMPTS` (5) і `LOGIN_WINDOW_SECONDS` (60): після стількох невдалих входів з однієї IP відповідь 429;
+`TRUST_PROXY=true` лише якщо бекенд стоїть за proxy хостингу (тоді IP береться з `X-Forwarded-For`, інакше всі клієнти матимуть адресу проксі).
 На хостингу файл бази має лежати на постійному диску, інакше зміни з адмінки зникнуть після перезапуску.
 
 ## Ще не реалізовано
 
 Завантаження файлів (лише посилання), кілька спікерів на сесію,
 переклади (uk/sk), міграції Alembic (схема створюється через `create_all`).
+
+## AI-асистент (PERUN)
+
+Змінні: `PERUN_API_KEY`, `PERUN_BASE_URL`, `PERUN_MODEL` (отримати у учасника 5, не комітити), `AI_MAX_REQUESTS` (10) і `AI_WINDOW_SECONDS` (60) для обмеження частоти з однієї IP.
+Без `PERUN_*` ендпоінт відповідає 503 `ai_unavailable`.
