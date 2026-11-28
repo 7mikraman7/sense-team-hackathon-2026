@@ -14,22 +14,15 @@
  */
 import { dayKey, isDateOnly, parseDate } from '../../services/datetime.js'
 import { normalizeTimeZone } from '../display/displaySchedule.js'
+import {
+  DEFAULT_COUNTDOWN_LANGUAGE,
+  countdownCopy,
+  getCountdownCopy,
+  pluralForm,
+} from './countdownCopy.js'
 
-/**
- * Рядки інтерфейсу зібрані в одному місці, щоб їх було легко перекласти.
- * Ключі для майбутньої i18n: `countdown.beforeLabel`, `countdown.liveTitle`,
- * `countdown.liveMessage`, `countdown.endedTitle`, `countdown.endedMessage`,
- * `countdown.unavailable`, `countdown.unit.days|hours|minutes|seconds`.
- */
-export const COUNTDOWN_STRINGS = {
-  beforeLabel: 'Conference starts in',
-  liveTitle: 'Conference is live',
-  liveMessage: 'The programme is running — check the agenda for rooms and times.',
-  endedTitle: 'Conference has ended',
-  endedMessage: 'Thank you for joining us. See you next time!',
-  unavailable: 'Countdown unavailable',
-  unit: { days: 'Days', hours: 'Hours', minutes: 'Minutes', seconds: 'Seconds' },
-}
+/** Англійські рядки як типовий варіант і для тестів, і для рендера без провайдера. */
+export const COUNTDOWN_STRINGS = countdownCopy[DEFAULT_COUNTDOWN_LANGUAGE]
 
 const DATE_ONLY_PARTS = /^(\d{4})-(\d{2})-(\d{2})$/
 const SECOND_MS = 1000
@@ -227,27 +220,38 @@ export function splitRemaining(remainingMs) {
   }
 }
 
-function plural(value, singular, pluralForm) {
-  return `${value} ${value === 1 ? singular : pluralForm}`
+function unitText(language, unit, count, copy) {
+  const forms = copy.unitForms?.[unit]
+  if (!forms) return String(count)
+  return `${count} ${forms[pluralForm(language, count)] ?? forms.many}`
 }
 
-/** Опис для скрінрідера: озвучується за запитом, а не щосекунди. */
-export function describeRemaining(parts) {
+/**
+ * Опис для скрінрідера. Озвучується за запитом, а не щосекунди, і будується
+ * мовою інтерфейсу, включно з правильними формами множини.
+ */
+export function describeRemaining(parts, language = DEFAULT_COUNTDOWN_LANGUAGE) {
+  const copy = getCountdownCopy(language)
   const pieces = []
-  if (parts.days > 0) pieces.push(plural(parts.days, 'day', 'days'))
-  pieces.push(plural(parts.hours, 'hour', 'hours'))
-  pieces.push(plural(parts.minutes, 'minute', 'minutes'))
-  pieces.push(plural(parts.seconds, 'second', 'seconds'))
+  if (parts.days > 0) pieces.push(unitText(language, 'days', parts.days, copy))
+  pieces.push(unitText(language, 'hours', parts.hours, copy))
+  pieces.push(unitText(language, 'minutes', parts.minutes, copy))
+  pieces.push(unitText(language, 'seconds', parts.seconds, copy))
 
   const last = pieces.pop()
-  const tail = pieces.length ? `${pieces.join(', ')} and ${last}` : last
-  return `${COUNTDOWN_STRINGS.beforeLabel} ${tail}.`
+  const tail = pieces.length ? `${pieces.join(', ')} ${copy.conjunction} ${last}` : last
+  return `${copy.beforeLabel} ${tail}.`
 }
 
 /**
  * Повний знімок для рендера: межі, стан і готові значення плиток.
  */
-export function getCountdownView({ event, sessions, now = new Date() } = {}) {
+export function getCountdownView({
+  event,
+  sessions,
+  now = new Date(),
+  language = DEFAULT_COUNTDOWN_LANGUAGE,
+} = {}) {
   const timeZone = normalizeTimeZone(event?.timezone)
   const plan = resolveEventWindow(event, sessions)
   const state = getCountdownState(plan, now)
@@ -260,8 +264,9 @@ export function getCountdownView({ event, sessions, now = new Date() } = {}) {
     end: plan.ok ? plan.end : null,
     source: plan.ok ? plan.source : null,
     timeZone,
+    language,
     remainingMs: state.remainingMs,
     parts,
-    description: state.status === 'before' ? describeRemaining(parts) : '',
+    description: state.status === 'before' ? describeRemaining(parts, language) : '',
   }
 }
