@@ -28,7 +28,9 @@ JWT_SECRET = os.getenv("JWT_SECRET", "dev-only-secret-change-me-before-deploy-01
 JWT_EXPIRE_SECONDS = int(os.getenv("JWT_EXPIRE_SECONDS", str(12 * 3600)))
 
 # Файл з початковими даними; імпортується, якщо БД порожня.
-SEED_FILE = Path(os.getenv("SEED_FILE", str(BASE_DIR / "seed" / "techforward.json")))
+SEED_FILE = Path(
+    os.getenv("SEED_FILE", str(BASE_DIR.parent / "data" / "techforward.json"))
+)
 
 if "ADMIN_PASSWORD" not in os.environ or "JWT_SECRET" not in os.environ:
     logger.warning(

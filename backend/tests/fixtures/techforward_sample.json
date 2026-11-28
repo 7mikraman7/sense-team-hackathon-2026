@@ -1,0 +1,134 @@
+{
+  "events": [
+    {
+      "id": 1,
+      "name": "TECH FORWARD",
+      "start_date": "2027-05-12",
+      "end_date": "2027-05-12",
+      "timezone": "Europe/Prague",
+      "location": "Tech Forward Conference Centre"
+    }
+  ],
+  "rooms": [
+    {"id": 1, "name": "Main Stage", "location": "Building A, ground floor", "event_id": 1},
+    {"id": 2, "name": "Innovation Lab", "location": "Building A, first floor", "event_id": 1},
+    {"id": 3, "name": "Workshop Studio", "location": "Building B, ground floor", "event_id": 1}
+  ],
+  "speakers": [
+    {"id": 1, "name": "Eva Nováková", "bio": "Product lead focused on building services for international audiences.", "photo_url": null},
+    {"id": 2, "name": "Maya Chen", "bio": "Accessibility specialist who helps event teams design inclusive digital experiences.", "photo_url": null},
+    {"id": 3, "name": "Daniel Reyes", "bio": "Education researcher exploring how AI tools support classroom learning.", "photo_url": null},
+    {"id": 4, "name": "Lea Fischer", "bio": "Design researcher who facilitates hands-on service design workshops.", "photo_url": null},
+    {"id": 5, "name": "Amir Haddad", "bio": "Software engineer working on reliable applications for live events.", "photo_url": null}
+  ],
+  "sessions": [
+    {
+      "id": 1,
+      "title": "Opening Keynote",
+      "description": "Welcome to TECH FORWARD and an overview of the day.",
+      "start_time": "2027-05-12T09:00:00+02:00",
+      "end_time": "2027-05-12T09:45:00+02:00",
+      "room_id": 1,
+      "speaker_id": 1,
+      "event_id": 1,
+      "presentation_url": "https://example.org/tech-forward/opening-slides",
+      "photos_url": "https://example.org/tech-forward/opening-gallery"
+    },
+    {
+      "id": 2,
+      "title": "Designing for Accessible Events",
+      "description": "Practical ways to make event schedules, rooms and content easier to access.",
+      "start_time": "2027-05-12T10:00:00+02:00",
+      "end_time": "2027-05-12T10:45:00+02:00",
+      "room_id": 1,
+      "speaker_id": 2,
+      "event_id": 1,
+      "presentation_url": "https://example.org/tech-forward/accessibility-slides",
+      "photos_url": null
+    },
+    {
+      "id": 3,
+      "title": "AI in Education",
+      "description": "Examples of using AI to support classroom learning and feedback.",
+      "start_time": "2027-05-12T10:00:00+02:00",
+      "end_time": "2027-05-12T10:45:00+02:00",
+      "room_id": 2,
+      "speaker_id": 3,
+      "event_id": 1,
+      "presentation_url": null,
+      "photos_url": null
+    },
+    {
+      "id": 4,
+      "title": "Workshop: Map the Attendee Journey",
+      "description": "Work in groups to identify friction points before, during and after an event.",
+      "start_time": "2027-05-12T10:45:00+02:00",
+      "end_time": "2027-05-12T11:30:00+02:00",
+      "room_id": 3,
+      "speaker_id": 4,
+      "event_id": 1,
+      "presentation_url": null,
+      "photos_url": "https://example.org/tech-forward/workshop-gallery"
+    },
+    {
+      "id": 5,
+      "title": "Reliable Apps for Live Events",
+      "description": "Build a dependable agenda and session finder for a busy venue.",
+      "start_time": "2027-05-12T11:00:00+02:00",
+      "end_time": "2027-05-12T11:40:00+02:00",
+      "room_id": 2,
+      "speaker_id": 5,
+      "event_id": 1,
+      "presentation_url": "https://example.org/tech-forward/reliable-apps-slides",
+      "photos_url": null
+    },
+    {
+      "id": 6,
+      "title": "Lunch and Networking",
+      "description": "Meet other attendees and continue the morning conversations over lunch.",
+      "start_time": "2027-05-12T12:00:00+02:00",
+      "end_time": "2027-05-12T13:00:00+02:00",
+      "room_id": 1,
+      "speaker_id": null,
+      "event_id": 1,
+      "presentation_url": null,
+      "photos_url": null
+    },
+    {
+      "id": 7,
+      "title": "Workshop: Prototype a Session Finder",
+      "description": "Create a mobile flow that helps attendees choose between parallel talks.",
+      "start_time": "2027-05-12T13:00:00+02:00",
+      "end_time": "2027-05-12T14:15:00+02:00",
+      "room_id": 3,
+      "speaker_id": 4,
+      "event_id": 1,
+      "presentation_url": null,
+      "photos_url": null
+    },
+    {
+      "id": 8,
+      "title": "Designing for International Audiences",
+      "description": "Explore how clear language and local context help visitors find their way.",
+      "start_time": "2027-05-12T13:30:00+02:00",
+      "end_time": "2027-05-12T14:15:00+02:00",
+      "room_id": 1,
+      "speaker_id": 1,
+      "event_id": 1,
+      "presentation_url": null,
+      "photos_url": null
+    },
+    {
+      "id": 9,
+      "title": "Closing Remarks",
+      "description": "Wrap up the event and find out where to access materials.",
+      "start_time": "2027-05-12T15:00:00+02:00",
+      "end_time": "2027-05-12T15:30:00+02:00",
+      "room_id": 1,
+      "speaker_id": 1,
+      "event_id": 1,
+      "presentation_url": null,
+      "photos_url": null
+    }
+  ]
+}

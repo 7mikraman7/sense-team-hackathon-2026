@@ -1,5 +1,5 @@
 """Обрані сесії для анонімного user_id (генерується на фронті, лежить у localStorage)."""
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
@@ -31,8 +31,10 @@ def list_favorites(user_id: str = UserId, db: DbSession = Depends(get_db)):
 
 
 @router.post("", status_code=201)
-def add_favorite(body: FavoriteIn, db: DbSession = Depends(get_db)):
-    if not db.get(models.Session, body.session_id):
+def add_favorite(body: FavoriteIn, response: Response, db: DbSession = Depends(get_db)):
+    """Повертає збережену сесію. Перше додавання — 201, повторне — 200 (дубля не створює)."""
+    session = db.get(models.Session, body.session_id)
+    if not session:
         raise not_found("Session")
     exists = db.scalar(
         select(models.Favorite).where(
@@ -40,19 +42,22 @@ def add_favorite(body: FavoriteIn, db: DbSession = Depends(get_db)):
             models.Favorite.session_id == body.session_id,
         )
     )
-    if not exists:  # повторне додавання — ідемпотентне
+    if exists:
+        response.status_code = 200
+    else:
         db.add(models.Favorite(user_id=body.user_id, session_id=body.session_id))
         db.commit()
-    return ok({"user_id": body.user_id, "session_id": body.session_id})
+    return ok(session_out(session, ZoneCache(db)))
 
 
 # /conflicts оголошено до /{session_id}, щоб шляхи не перетиналися
 @router.get("/conflicts")
 def favorite_conflicts(user_id: str = UserId, db: DbSession = Depends(get_db)):
     """Пари обраних сесій, що перетинаються в часі.
-    Сесії, де одна закінчується рівно тоді, коли починається інша, — НЕ конфлікт."""
+    Сесії, де одна закінчується рівно тоді, коли починається інша, — НЕ конфлікт.
+    session_a.id < session_b.id, пари впорядковані за (id_a, id_b), кожна пара один раз."""
     zones = ZoneCache(db)
-    sessions = _favorite_sessions(db, user_id)
+    sessions = sorted(_favorite_sessions(db, user_id), key=lambda x: x.id)
     pairs = []
     for i, a in enumerate(sessions):
         for b in sessions[i + 1 :]:
@@ -63,15 +68,15 @@ def favorite_conflicts(user_id: str = UserId, db: DbSession = Depends(get_db)):
     return ok_list(pairs)
 
 
-@router.delete("/{session_id}")
+@router.delete("/{session_id}", status_code=204)
 def remove_favorite(session_id: int, user_id: str = UserId, db: DbSession = Depends(get_db)):
+    """Ідемпотентно: якщо такої обраної сесії вже немає, теж 204."""
     fav = db.scalar(
         select(models.Favorite).where(
             models.Favorite.user_id == user_id, models.Favorite.session_id == session_id
         )
     )
-    if not fav:
-        raise not_found("Favorite")
-    db.delete(fav)
-    db.commit()
-    return ok({"user_id": user_id, "session_id": session_id, "deleted": True})
+    if fav:
+        db.delete(fav)
+        db.commit()
+    return Response(status_code=204)
