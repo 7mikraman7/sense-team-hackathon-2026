@@ -17,6 +17,7 @@ import {
 import AdminSidebar from '../features/admin/AdminSidebar'
 import AdminDashboard from '../features/admin/AdminDashboard'
 import AdminLogin from '../features/admin/AdminLogin'
+import useAdminDashboard from '../features/admin/useAdminDashboard'
 import { clearToken, getToken, onAdminUnauthorized } from '../features/admin/adminApi'
 
 // Largest delay setTimeout accepts without overflowing to an immediate fire.
@@ -111,13 +112,18 @@ const ADMIN_SECTIONS = [
   },
 ]
 
-const DEMO_EVENT = {
-  id: 1,
-  name: 'TECH FORWARD',
-  startDate: '2027-05-12',
-  endDate: '2027-05-12',
-  timezone: 'Europe/Prague',
-  location: 'Tech Forward Conference Centre',
+/**
+ * Placeholder shown before `GET /api/events` answers and on the sign-in screen.
+ * It is never the source of truth for the console: the selected event always comes
+ * from the API once the event list has loaded.
+ */
+const PLACEHOLDER_EVENT = {
+  id: null,
+  name: 'SenseEvent',
+  start_date: null,
+  end_date: null,
+  timezone: null,
+  location: null,
 }
 
 const dateFormatter = new Intl.DateTimeFormat('en-GB', {
@@ -261,7 +267,7 @@ function ComingSoon({ section, onNavigate }) {
   )
 }
 
-export default function Admin({ event = DEMO_EVENT, initialSection = 'dashboard' }) {
+export default function Admin({ initialSection = 'dashboard' }) {
   const [session, setSession] = useState(readInitialSession)
   const [activeSectionId, setActiveSectionId] = useState(initialSection)
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -270,6 +276,12 @@ export default function Admin({ event = DEMO_EVENT, initialSection = 'dashboard'
   )
 
   const isAuthenticated = session.token !== null
+
+  // The event list is public, so it also brands the sign-in screen. Per-event
+  // resources are only fetched once the admin is signed in.
+  const dashboard = useAdminDashboard({ enabled: isAuthenticated })
+  const activeEvent = dashboard.selectedEvent ?? dashboard.events[0] ?? PLACEHOLDER_EVENT
+  const eventDateLabel = formatEventDates(activeEvent.start_date, activeEvent.end_date)
 
   useEffect(() => {
     const query = window.matchMedia('(min-width: 1024px)')
@@ -336,8 +348,6 @@ export default function Admin({ event = DEMO_EVENT, initialSection = 'dashboard'
     }
   }, [endSession, isAuthenticated, session.token])
 
-  const eventDateLabel = formatEventDates(event.startDate, event.endDate)
-
   const handleAuthenticated = useCallback(() => {
     const token = getToken()
     if (!token) return
@@ -363,7 +373,7 @@ export default function Admin({ event = DEMO_EVENT, initialSection = 'dashboard'
   if (!isAuthenticated) {
     return (
       <AdminLogin
-        event={event}
+        event={activeEvent}
         eventDateLabel={eventDateLabel}
         notice={session.notice}
         onAuthenticated={handleAuthenticated}
@@ -379,7 +389,7 @@ export default function Admin({ event = DEMO_EVENT, initialSection = 'dashboard'
         sections={ADMIN_SECTIONS}
         activeSectionId={activeSectionId}
         onNavigate={handleNavigate}
-        event={event}
+        event={activeEvent}
         eventDateLabel={eventDateLabel}
         open={sidebarOpen}
         isDrawerHidden={!sidebarOpen && !isDesktop}
@@ -413,9 +423,12 @@ export default function Admin({ event = DEMO_EVENT, initialSection = 'dashboard'
             </nav>
 
             <div className="ml-auto flex min-w-0 items-center gap-2">
-              <span className="hidden min-w-0 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 sm:flex">
+              <span
+                className="hidden min-w-0 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 sm:flex"
+                title={activeEvent.name}
+              >
                 <CalendarDays size={14} className="shrink-0 text-[#E20074]" aria-hidden="true" />
-                <span className="truncate">{event.name}</span>
+                <span className="truncate">{activeEvent.name}</span>
               </span>
               <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-emerald-700">
                 <ShieldCheck size={13} aria-hidden="true" />
@@ -438,21 +451,24 @@ export default function Admin({ event = DEMO_EVENT, initialSection = 'dashboard'
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#E20074]">
               {activeSectionId === 'dashboard' ? 'Overview' : 'Module'}
             </p>
-            <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-slate-900">
-              {activeSection.label}
-            </h1>
+            <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-slate-900">{activeSection.label}</h1>
             <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-500">{activeSection.description}</p>
           </div>
 
           {activeSectionId === 'dashboard' ? (
-            <AdminDashboard event={event} eventDateLabel={eventDateLabel} onNavigate={handleNavigate} />
+            <AdminDashboard
+              event={activeEvent}
+              eventDateLabel={eventDateLabel}
+              dashboard={dashboard}
+              onNavigate={handleNavigate}
+            />
           ) : (
             <ComingSoon section={activeSection} onNavigate={handleNavigate} />
           )}
 
           <p className="mt-8 border-t border-slate-200 pt-5 text-xs leading-relaxed text-slate-400">
-            SenseEvent admin · signed in via the admin API. Event data is still demo configuration; creating and
-            editing records arrives in a later milestone.
+            SenseEvent admin · dashboard data is read live from the public event API for the selected event.
+            Creating and editing records arrives in a later milestone.
           </p>
         </main>
       </div>
