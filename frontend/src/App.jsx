@@ -1,122 +1,46 @@
 import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { ArrowDown, ArrowUpRight, Check, MapPin, Plus } from 'lucide-react'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
+const sessions = [
+  { title: 'Main program', time: '09:00 — 11:00', room: 'BCT1 Aurel' },
+  { title: 'Breakout session 1', time: '11:00 — 12:00', room: 'Congress Hall', id: 'congress' },
+  { title: 'Breakout session 2', time: '11:00 — 12:00', room: 'G.0.31', id: 'g031' },
+  { title: 'Lunch break', time: '12:00 — 13:00', room: 'BCT2 Canteen Platz' },
+]
+const storageKey = 'tech-forward-2027-breakout'
 
+export default function App() {
+  const [choice, setChoice] = useState(() => {
+    try { return localStorage.getItem(storageKey) || '' } catch { return '' }
+  })
+  const [personal, setPersonal] = useState(false)
+  function select(id) {
+    const next = choice === id ? '' : id
+    setChoice(next)
+    try { localStorage.setItem(storageKey, next) } catch { /* Keep the selection for this visit. */ }
+  }
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
+    <main className="event">
+      <header><a href="#top" className="brand"><ArrowUpRight aria-hidden="true"/> Tech Forward</a><a href="#agenda">Agenda ↓</a></header>
+      <section className="poster" id="top">
+        <div className="waves" aria-hidden="true">{Array.from({length: 18}, (_, i) => <i key={i} style={{ '--i': i }}/>)}</div>
+        <div className="poster-copy"><h1>TECH<br/>FORWARD</h1>
+          <a className="action" href="#agenda">View agenda <ArrowDown size={17}/></a>
         </div>
       </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      <section id="agenda" className="schedule">
+        <div className="heading"><h2>Agenda</h2><div className="switch" aria-label="Agenda view" role="group">
+          <button aria-pressed={!personal} onClick={() => setPersonal(false)}>All sessions</button>
+          <button aria-pressed={personal} onClick={() => setPersonal(true)}>My agenda</button>
+        </div></div>
+        <p className="hint">{personal ? 'Your main program, lunch and selected breakout.' : 'Choose one of the two parallel breakout sessions for your agenda.'}</p>
+        <ul>{sessions.filter(s => !personal || !s.id || s.id === choice).map(s =>
+          <li key={s.title}><span className="time">{s.time}</span><div className="detail"><h3>{s.title}</h3><span className="room"><MapPin size={15}/> {s.room}</span></div>
+            {s.id && <button className="pick" aria-label={'Select ' + s.title} aria-pressed={choice === s.id} onClick={() => select(s.id)}>{choice === s.id ? <Check size={16}/> : <Plus size={16}/>} {choice === s.id ? 'Selected' : 'Select'}</button>}
+          </li>)}</ul>
+        {personal && !choice && <button className="choose" onClick={() => setPersonal(false)}>Choose a breakout session →</button>}
+      </section>
+    </main>
   )
 }
-
-export default App
