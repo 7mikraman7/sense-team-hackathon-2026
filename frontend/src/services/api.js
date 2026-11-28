@@ -3,7 +3,7 @@
  * Контракт: docs/api.md — {"data": ...}, {"data": [...], "count": N}, {"error": {code, message}}.
  */
 
-const RAW_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
+const RAW_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8001'
 
 /** Базова адреса API без хвостового слеша. */
 export const API_BASE_URL = RAW_BASE.replace(/\/+$/, '')

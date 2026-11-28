@@ -23,6 +23,9 @@
 | 401 | `unauthorized` | немає, недійсний або прострочений токен; невірний логін чи пароль |
 | 404 | `not_found` | запису з таким id немає |
 | 429 | `too_many_attempts` | забагато невдалих спроб входу (див. нижче) |
+| 429 | `too_many_requests` | більше 10 запитів до AI-асистента за хвилину з однієї IP (див. «AI-асистент») |
+| 502 | `ai_upstream_error` | AI-провайдер повернув помилку або не відповів |
+| 503 | `ai_unavailable` | AI-асистент не налаштований на сервері |
 | 409 | `room_conflict` | зал уже зайнятий у цей час |
 | 409 | `in_use` | не можна видалити запис, на який посилаються інші |
 | 422 | `validation_error` | невірні або відсутні поля (зокрема `priority` не з `normal`/`important`/`urgent`), `end_time` не пізніше за `start_time`, невідомі `room_id`/`speaker_id`/`event_id`, `date` не `YYYY-MM-DD`, `at` не ISO 8601 |
@@ -402,19 +405,72 @@ Endpoints з префіксом `/api/admin/`, окрім входу, потре
 }
 ```
 
-## AI-асистент (PERUN)
+## AI-асистент
 
-`POST /api/ai/chat`, без авторизації. Тіло: `{"message": "..."}`, від 1 до 4000 символів. Відповідь:
+`POST /api/ai/chat` — публічний (без JWT). Відповідає на питання про програму конференції
+на основі **актуальних даних із бази** (сесії, зали, спікери, матеріали, оголошення),
+а не захардкодженого тексту. Мова відповіді = мова запитання (en/sk/uk/ru).
+
+Тіло запиту:
+
+| Поле | Тип | Обов'язкове | Опис |
+|---|---|---|---|
+| `message` | string | так | 1–4000 символів, пробіли по краях обрізаються |
+| `history` | array | ні | попередні репліки: `[{"role": "user"\|"assistant", "content": "..."}]`. Сервер бере останні `AI_HISTORY_MESSAGES` (10). `role: "system"` заборонена (422) |
+
 ```json
-{"data": {"reply": "..."}}
+{
+  "message": "What sessions are available at TECH FORWARD?",
+  "history": [
+    { "role": "user", "content": "Hi!" },
+    { "role": "assistant", "content": "Hello! Ask me about the TECH FORWARD programme." }
+  ]
+}
 ```
-Помилки:
-- 422 `validation_error`: порожнє або завелике повідомлення.
-- 429 `too_many_requests`: ліміт (за замовчуванням 10 запитів за 60 секунд з однієї IP), заголовок `Retry-After`.
-- 502 `ai_upstream_error`: PERUN відмовив або недоступний.
-- 503 `ai_unavailable`: на сервері не задано `PERUN_API_KEY`, `PERUN_BASE_URL` або `PERUN_MODEL`.
 
-Ключ PERUN ніколи не повертається у відповідях.
+Успіх (200):
+```json
+{
+  "data": {
+    "reply": "There are 9 sessions on 12 May 2027. The Opening Keynote starts at 09:00 in the Main Stage (Building A, ground floor)."
+  }
+}
+```
+
+Помилки (формат як у решти API — `{"error": {"code", "message"}}`):
+
+| HTTP | `code` | Коли | `message` |
+|---|---|---|---|
+| 429 | `too_many_requests` | більше `AI_MAX_REQUESTS` (10) запитів за `AI_WINDOW_SECONDS` (60) з однієї IP | `Too many AI requests. Try again in N seconds.` |
+| 503 | `ai_unavailable` | на сервері не задані `PERUN_API_KEY` / `PERUN_BASE_URL` (у `PERUN_MODEL` є дефолт `deepseek-v4.1-flash-1017`) | `The AI assistant is temporarily unavailable. Please try again later.` |
+| 502 | `ai_upstream_error` | PERUN недоступний, таймаут (`PERUN_TIMEOUT_SECONDS`, за замовчуванням 60 с), HTTP-помилка або неочікувана/порожня відповідь | `The AI provider could not answer this request. Please try again.` |
+| 422 | `validation_error` | порожнє/задовге `message`, невірний `history` | деталі валідації |
+
+```json
+{
+  "error": {
+    "code": "too_many_requests",
+    "message": "Too many AI requests. Try again in 42 seconds."
+  }
+}
+```
+
+Ліміт частоти:
+- `AI_MAX_REQUESTS` (10) запитів на `AI_WINDOW_SECONDS` (60) секунд з однієї клієнтської IP
+  (ковзне вікно, `SlidingWindowLimiter` з `app/ratelimit.py`, пам'ять процесу).
+- При перевищенні — 429 з заголовком `Retry-After` (секунди до наступного дозволеного запиту).
+- IP визначається так само, як для входу в адмінку. `X-Forwarded-For` враховується лише
+  за `TRUST_PROXY=true`; тоді береться **остання** адреса в заголовку (її дописав проксі),
+  а підроблені ліві адреси ігноруються. Ліміт входу в адмінку — окремий і не змінюється.
+- Запити з некоректним тілом (422) квоту не витрачають.
+
+Контекст із бази: на кожен запит сервер читає події, зали, сесії разом зі спікерами
+(один JOIN) та оголошення — стала кількість запитів (5), без N+1 — і формує системний промпт
+із назв сесій, часу в часовому поясі події, залів з локаціями, спікерів з біо та фото,
+посилань `presentation_url` / `photos_url` і оголошень (з пріоритетом і часом).
+Відсутні поля позначаються як `not recorded in the database`; модель зобов'язана прямо
+казати, коли інформації немає, і не вигадувати розклад, зали, спікерів чи матеріали.
+Ключі API й повні відповіді провайдера ніколи не повертаються клієнту.
 
 ## Ще не реалізовано
 Завантаження файлів (лише посилання), кілька спікерів на сесію, переклади (uk/sk).

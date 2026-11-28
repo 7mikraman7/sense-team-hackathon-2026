@@ -42,7 +42,25 @@ python -m app.seed --reset              # або: python -m app.seed --reset ш�
 | `GET /api/rooms?event_id=`, `/api/rooms/{id}` | зали |
 | `GET /api/speakers`, `/api/speakers/{id}` | спікери |
 | `GET /api/announcements?event_id=` | оголошення, нові спочатку |
-| `POST /api/ai/chat` `{"message": "..."}` | AI-асистент (PERUN), без авторизації, див. розділ нижче |
+| `POST /api/ai/chat` `{"message": "...", "history": [...]}` | AI-асистент: відповіді про програму на основі БД (див. нижче) |
+
+## AI-асистент
+
+`POST /api/ai/chat` `{"message": "...", "history": [...]}` → `{"data": {"reply": "..."}}`.
+Публічний, без JWT. Перед викликом PERUN сервер щоразу читає з БД подію, зали, сесії,
+спікерів і посилання на матеріали (`app/services/conference_context.py`) і вставляє їх у
+системний промпт. Модель відповідає тією ж мовою, що й запитання, і не вигадує розклад,
+зали, спікерів чи матеріали — відсутні дані позначаються як такі.
+
+- Ліміт: `AI_MAX_REQUESTS` (10) запитів / `AI_WINDOW_SECONDS` (60) з однієї IP → 429 `too_many_requests`
+  + `Retry-After`. IP і `TRUST_PROXY` — ті самі, що для входу в адмінку, але лічильник окремий
+  (`SlidingWindowLimiter` з `app/ratelimit.py`). Запити з некоректним тілом (422) квоту не витрачають.
+- `503 ai_unavailable` — не задані `PERUN_API_KEY`/`PERUN_BASE_URL` (у `PERUN_MODEL` є дефолт).
+- `502 ai_upstream_error` — PERUN недоступний, таймаут або некоректна відповідь.
+- Ключ API й тіло відповіді провайдера ніколи не повертаються клієнту.
+
+Для роботи AI потрібні `PERUN_API_KEY`, `PERUN_BASE_URL`, `PERUN_MODEL`
+(див. `.env.example`).
 
 ## Обрані (анонімний `user_id` з localStorage)
 
@@ -78,6 +96,9 @@ python -m app.seed --reset              # або: python -m app.seed --reset ш�
 `DATABASE_URL`, `CORS_ORIGINS` (через кому), `SEED_FILE`,
 `LOGIN_MAX_ATTEMPTS` (5) і `LOGIN_WINDOW_SECONDS` (60): після стількох невдалих входів з однієї IP відповідь 429;
 `TRUST_PROXY=true` лише якщо бекенд стоїть за proxy хостингу (тоді IP береться з `X-Forwarded-For`, інакше всі клієнти матимуть адресу проксі).
+`PERUN_API_KEY`, `PERUN_BASE_URL`, `PERUN_MODEL` (типово `deepseek-v4.1-flash-1017`), `PERUN_TIMEOUT_SECONDS` (60)
+для AI-асистента; `AI_MAX_REQUESTS` (10) і `AI_WINDOW_SECONDS` (60) для обмеження частоти з однієї IP,
+`AI_HISTORY_MESSAGES` (10) — скільки останніх реплік діалогу передавати моделі.
 На хостингу файл бази має лежати на постійному диску, інакше зміни з адмінки зникнуть після перезапуску.
 
 ## Ще не реалізовано
