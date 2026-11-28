@@ -18,6 +18,7 @@ import AdminSidebar from '../features/admin/AdminSidebar'
 import AdminDashboard from '../features/admin/AdminDashboard'
 import EventManager from '../features/admin/EventManager'
 import RoomManager from '../features/admin/RoomManager'
+import SpeakerManager from '../features/admin/SpeakerManager'
 import AdminLogin from '../features/admin/AdminLogin'
 import useAdminDashboard from '../features/admin/useAdminDashboard'
 import { clearToken, getToken, onAdminUnauthorized } from '../features/admin/adminApi'
@@ -64,10 +65,8 @@ const ADMIN_SECTIONS = [
     id: 'speakers',
     label: 'Speakers',
     icon: Mic,
-    status: 'soon',
-    description: 'Maintain the speaker directory linked from sessions.',
-    planned: ['Add speaker profiles', 'Manage bios and photo URLs', 'Reuse speakers across sessions'],
-    apiNote: 'Will use /api/admin/speakers.',
+    status: 'ready',
+    description: 'Manage speaker profiles shared across events and linked to sessions.',
   },
   {
     id: 'materials',
@@ -476,13 +475,21 @@ export default function Admin({ initialSection = 'dashboard' }) {
               onRefresh={dashboard.refresh}
               onNavigate={handleNavigate}
             />
+          ) : activeSectionId === 'speakers' ? (
+            <SpeakerManager
+              speakers={dashboard.speakers}
+              speakersError={dashboard.failures.find((failure) => failure.resource === 'speakers')?.message ?? null}
+              isLoading={dashboard.isLoading}
+              isRefreshing={dashboard.isRefreshing}
+              onRefresh={dashboard.refresh}
+            />
           ) : (
             <ComingSoon section={activeSection} onNavigate={handleNavigate} />
           )}
 
           <p className="mt-8 border-t border-slate-200 pt-5 text-xs leading-relaxed text-slate-400">
-            SenseEvent admin · dashboard data is read live from the public event API. Events and rooms can be managed
-            here; additional management modules will arrive in future updates.
+            SenseEvent admin · dashboard data is read live from the public event API. Events, rooms and speakers can be
+            managed here; additional management modules will arrive in future updates.
           </p>
         </main>
       </div>
