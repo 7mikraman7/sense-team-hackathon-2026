@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowUpRight, Check, MapPin, Plus } from 'lucide-react'
 import './App.css'
 
@@ -26,7 +27,7 @@ export default function App() {
       <section className="poster" id="top">
         <div className="waves" aria-hidden="true">{Array.from({length: 18}, (_, i) => <i key={i} style={{ '--i': i }}/>)}</div>
         <div className="poster-copy"><h1>TECH<br/>FORWARD</h1>
-          <a className="action" href="#agenda">View agenda <ArrowDown size={17}/></a>
+          <Link className="action" to="/agenda">View agenda <ArrowDown size={17}/></Link>
         </div>
       </section>
       <section id="agenda" className="schedule">
