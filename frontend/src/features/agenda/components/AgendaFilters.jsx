@@ -9,6 +9,7 @@ export function AgendaFilters({
   query,
   favoritesOnly,
   calendarUrl,
+  calendarBusy = false,
   roomCounts,
   visibleCount,
   totalCount,
@@ -56,7 +57,13 @@ export function AgendaFilters({
           My agenda
         </button>
         {calendarUrl && (
-          <a className={styles.favToggle} href={calendarUrl}>
+          <a
+            className={`${styles.favToggle} ${calendarBusy ? styles.favToggleBusy : ''}`}
+            href={calendarUrl}
+            aria-disabled={calendarBusy || undefined}
+            tabIndex={calendarBusy ? -1 : undefined}
+            onClick={calendarBusy ? (event) => event.preventDefault() : undefined}
+          >
             <CalendarPlus size={16} aria-hidden="true" />
             Add to calendar
           </a>

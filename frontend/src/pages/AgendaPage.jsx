@@ -189,7 +189,10 @@ export default function AgendaPage() {
           allRooms={filters.allRooms}
           query={filters.query}
           favoritesOnly={filters.favoritesOnly}
-          calendarUrl={filters.favoritesOnly && favoriteSessions.length > 0 && !isSavingFavorites ? favoritesExportUrl() : null}
+          calendarUrl={
+            filters.favoritesOnly && favoriteSessions.length > 0 ? favoritesExportUrl() : null
+          }
+          calendarBusy={isSavingFavorites}
           roomCounts={filters.roomCounts}
           visibleCount={visibleSessions.length}
           totalCount={filters.favoritesOnly ? favoriteSessions.length : totalCount}
