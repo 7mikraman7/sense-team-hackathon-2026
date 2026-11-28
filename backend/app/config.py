@@ -28,6 +28,12 @@ CORS_ORIGINS = [
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "admin")
 JWT_SECRET = os.getenv("JWT_SECRET", "dev-only-secret-change-me-before-deploy-0123456789")
+# Обмеження спроб входу: після LOGIN_MAX_ATTEMPTS невдалих спроб з однієї IP за LOGIN_WINDOW_SECONDS -> 429
+LOGIN_MAX_ATTEMPTS = int(os.getenv("LOGIN_MAX_ATTEMPTS", "5"))
+LOGIN_WINDOW_SECONDS = int(os.getenv("LOGIN_WINDOW_SECONDS", "60"))
+# true лише якщо бекенд стоїть за reverse-proxy хостингу (тоді IP береться з X-Forwarded-For)
+TRUST_PROXY = os.getenv("TRUST_PROXY", "false").strip().lower() in ("1", "true", "yes")
+
 JWT_EXPIRE_SECONDS = int(os.getenv("JWT_EXPIRE_SECONDS", str(12 * 3600)))
 
 # Файл з початковими даними; імпортується, якщо БД порожня.
