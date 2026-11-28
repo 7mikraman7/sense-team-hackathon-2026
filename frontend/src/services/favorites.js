@@ -64,3 +64,7 @@ export function getConflicts(userId = getUserId(), { signal } = {}) {
 export function favoritesUrl(userId = getUserId()) {
   return buildUrl('/api/favorites', { user_id: userId })
 }
+
+export function favoritesExportUrl(userId = getUserId()) {
+  return buildUrl('/api/favorites/export.ics', { user_id: userId })
+}
