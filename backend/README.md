@@ -42,6 +42,7 @@ python -m app.seed --reset              # або: python -m app.seed --reset ш�
 | `GET /api/rooms?event_id=`, `/api/rooms/{id}` | зали |
 | `GET /api/speakers`, `/api/speakers/{id}` | спікери |
 | `GET /api/announcements?event_id=` | оголошення, нові спочатку |
+| `POST /api/ai/chat` `{"message": "..."}` | AI-асистент (PERUN), без авторизації, див. розділ нижче |
 
 ## Обрані (анонімний `user_id` з localStorage)
 
@@ -83,3 +84,8 @@ python -m app.seed --reset              # або: python -m app.seed --reset ш�
 
 Завантаження файлів (лише посилання), кілька спікерів на сесію,
 переклади (uk/sk), міграції Alembic (схема створюється через `create_all`).
+
+## AI-асистент (PERUN)
+
+Змінні: `PERUN_API_KEY`, `PERUN_BASE_URL`, `PERUN_MODEL` (отримати у учасника 5, не комітити), `AI_MAX_REQUESTS` (10) і `AI_WINDOW_SECONDS` (60) для обмеження частоти з однієї IP.
+Без `PERUN_*` ендпоінт відповідає 503 `ai_unavailable`.
