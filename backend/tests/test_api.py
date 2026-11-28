@@ -254,6 +254,40 @@ def test_url_validation(client, auth):
     assert r.status_code == 201 and r.json()["data"]["photo_url"] == "http://example.com/p.jpg"
 
 
+def test_production_guard():
+    import subprocess
+    import sys
+
+    from app.config import production_problems
+
+    ok = production_problems("a-strong-password-1", "x" * 40, password_set=True, secret_set=True)
+    assert ok == []
+    assert production_problems("admin", "x" * 40, password_set=True, secret_set=True)
+    assert production_problems("short", "x" * 40, password_set=True, secret_set=True)
+    assert production_problems("a-strong-password-1", "short", password_set=True, secret_set=True)
+    assert production_problems("a-strong-password-1", "change-me-" + "x" * 40, password_set=True, secret_set=True)
+    assert len(production_problems("", "", password_set=False, secret_set=False)) == 2
+
+    backend_dir = os.path.dirname(os.path.dirname(__file__))
+    base_env = {k: v for k, v in os.environ.items() if k not in ("ADMIN_PASSWORD", "JWT_SECRET", "ENV")}
+    base_env["ENV_FILE"] = os.path.join(_tmp, "no-such.env")  # не читати реальний backend/.env
+
+    def run(extra):
+        return subprocess.run(
+            [sys.executable, "-c", "import app.config"],
+            cwd=backend_dir, env={**base_env, **extra}, capture_output=True, text=True,
+        )
+
+    bad = run({"ENV": "production"})  # секрети не задані
+    assert bad.returncode != 0 and "refusing to start" in bad.stderr
+    weak = run({"ENV": "production", "ADMIN_PASSWORD": "admin", "JWT_SECRET": "x" * 40})
+    assert weak.returncode != 0
+    good = run({"ENV": "production", "ADMIN_PASSWORD": "a-strong-password-1", "JWT_SECRET": "x" * 40})
+    assert good.returncode == 0, good.stderr
+    dev = run({})  # development працює з дефолтами
+    assert dev.returncode == 0
+
+
 def test_cors_for_vite(client):
     r = client.options(
         "/api/sessions",
