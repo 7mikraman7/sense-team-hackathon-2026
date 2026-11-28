@@ -1,0 +1,7 @@
+.root { position: relative; display: inline-flex; z-index: 4; }
+.trigger { display: flex; align-items: center; gap: 7px; padding: 7px 10px; border: 1px solid #ded6e4; border-radius: 999px; background: #fff; color: #30213c; font: inherit; font-size: .875rem; cursor: pointer; }
+.trigger svg:first-child { color: #af005b; }
+.panel { position: absolute; top: 100%; inset-inline-start: 0; padding-top: 5px; min-width: 150px; }
+.list { list-style: none; margin: 0; padding: 4px; background: #fff; border: 1px solid #ded6e4; border-radius: 12px; box-shadow: 0 8px 24px #20172e26; }
+.list button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: start; padding: 7px 9px; border: 0; border-radius: 8px; background: transparent; color: #30213c; font: inherit; font-size: .875rem; cursor: pointer; }
+.list button:hover, .list button[aria-pressed="true"] { background: #f9e4ef; color: #800045; }

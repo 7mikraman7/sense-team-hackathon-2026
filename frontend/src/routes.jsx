@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router-dom'
+import { LanguageProvider } from './i18n/LanguageProvider.jsx'
 import App from './App.jsx'
 import Admin from './pages/Admin.jsx'
 import AgendaPage from './pages/AgendaPage.jsx'
@@ -11,8 +12,8 @@ import LiveDisplay from './pages/LiveDisplay.jsx'
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<App />} />
-      <Route path="/agenda" element={<AgendaPage />} />
+      <Route path="/" element={<LanguageProvider><App /></LanguageProvider>} />
+      <Route path="/agenda" element={<LanguageProvider><AgendaPage /></LanguageProvider>} />
       <Route path="/admin" element={<Admin />} />
       {/* Публічний екран для зали/проєктора: без авторизації й без навігації. */}
       <Route path="/display" element={<LiveDisplay />} />
