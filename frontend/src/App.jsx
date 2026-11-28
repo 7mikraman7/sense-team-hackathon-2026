@@ -175,6 +175,7 @@ export default function App() {
         <div className="event-header-brand">
           <a href="#top" className="brand"><ArrowUpRight aria-hidden="true" /> {event?.name || 'Tech Forward'}</a>
           <LanguageSelect />
+          <ThemeToggle />
         </div>
         <a href="#agenda">{labels.agenda} ↓</a>
       </header>
