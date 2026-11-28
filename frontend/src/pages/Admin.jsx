@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import AdminSidebar from '../features/admin/AdminSidebar'
 import AdminDashboard from '../features/admin/AdminDashboard'
+import EventManager from '../features/admin/EventManager'
 import AdminLogin from '../features/admin/AdminLogin'
 import useAdminDashboard from '../features/admin/useAdminDashboard'
 import { clearToken, getToken, onAdminUnauthorized } from '../features/admin/adminApi'
@@ -35,14 +36,8 @@ const ADMIN_SECTIONS = [
     id: 'events',
     label: 'Events',
     icon: CalendarDays,
-    status: 'soon',
+    status: 'ready',
     description: 'Manage event details such as name, dates, timezone and venue.',
-    planned: [
-      'Create and edit the event profile',
-      'Configure dates, timezone and venue',
-      'Keep previous editions archived',
-    ],
-    apiNote: 'Will use /api/admin/events.',
   },
   {
     id: 'sessions',
@@ -461,6 +456,16 @@ export default function Admin({ initialSection = 'dashboard' }) {
               eventDateLabel={eventDateLabel}
               dashboard={dashboard}
               onNavigate={handleNavigate}
+            />
+          ) : activeSectionId === 'events' ? (
+            <EventManager
+              events={dashboard.events}
+              eventsError={dashboard.eventsError}
+              isLoading={dashboard.isLoadingEvents}
+              isRefreshing={dashboard.isRefreshingEvents}
+              selectedEventId={dashboard.selectedEventId}
+              onSelectEvent={dashboard.selectEvent}
+              onRefresh={dashboard.refresh}
             />
           ) : (
             <ComingSoon section={activeSection} onNavigate={handleNavigate} />
