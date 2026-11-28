@@ -7,10 +7,11 @@ from sqlalchemy.orm import Session as DbSession
 from .. import config, models
 from ..database import get_db
 from ..errors import ApiError, not_found, validation_error
-from ..schemas import EventIn, LoginIn, RoomIn, SessionIn, SpeakerIn
+from ..schemas import AnnouncementIn, EventIn, LoginIn, RoomIn, SessionIn, SpeakerIn
 from ..security import check_credentials, create_token, require_admin
 from ..serializers import (
     ZoneCache,
+    announcement_out,
     event_out,
     get_zone,
     ok,
@@ -75,7 +76,8 @@ def delete_event(event_id: int, db: DbSession = Depends(get_db)):
     _in_use(
         "Event",
         _count(db, models.Session, models.Session.event_id, event_id)
-        + _count(db, models.Room, models.Room.event_id, event_id),
+        + _count(db, models.Room, models.Room.event_id, event_id)
+        + _count(db, models.Announcement, models.Announcement.event_id, event_id),
     )
     db.delete(e)
     db.commit()
@@ -218,5 +220,39 @@ def delete_session(session_id: int, db: DbSession = Depends(get_db)):
         raise not_found("Session")
     db.execute(delete(models.Favorite).where(models.Favorite.session_id == session_id))
     db.delete(s)
+    db.commit()
+    return Response(status_code=204)
+
+
+# ---------- announcements ----------
+@router.post("/announcements", status_code=201)
+def create_announcement(body: AnnouncementIn, db: DbSession = Depends(get_db)):
+    _check_event(db, body.event_id)
+    a = models.Announcement(**body.model_dump())  # created_at ставить сервер
+    db.add(a)
+    db.commit()
+    return ok(announcement_out(a, ZoneCache(db)))
+
+
+@router.put("/announcements/{announcement_id}")
+def update_announcement(
+    announcement_id: int, body: AnnouncementIn, db: DbSession = Depends(get_db)
+):
+    a = db.get(models.Announcement, announcement_id)
+    if not a:
+        raise not_found("Announcement")
+    _check_event(db, body.event_id)
+    for k, v in body.model_dump().items():  # created_at не змінюється
+        setattr(a, k, v)
+    db.commit()
+    return ok(announcement_out(a, ZoneCache(db)))
+
+
+@router.delete("/announcements/{announcement_id}", status_code=204)
+def delete_announcement(announcement_id: int, db: DbSession = Depends(get_db)):
+    a = db.get(models.Announcement, announcement_id)
+    if not a:
+        raise not_found("Announcement")
+    db.delete(a)
     db.commit()
     return Response(status_code=204)

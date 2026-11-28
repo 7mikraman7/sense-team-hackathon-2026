@@ -193,6 +193,46 @@ def test_admin_in_use_and_event_crud(client, auth):
     assert client.delete(f"/api/admin/events/{eid}", headers=auth).status_code == 204
 
 
+def test_announcements(client, auth):
+    assert client.get("/api/announcements").json() == {"data": [], "count": 0}
+
+    body = {"event_id": 1, "title": "Lunch moved", "message": "Lunch starts at 12:15.", "priority": "important"}
+    assert client.post("/api/admin/announcements", json=body).status_code == 401  # потрібен JWT
+    r = client.post("/api/admin/announcements", json=body, headers=auth)
+    assert r.status_code == 201
+    a1 = r.json()["data"]
+    assert set(a1) == {"id", "event_id", "title", "message", "priority", "created_at"}
+    assert a1["priority"] == "important"
+    assert a1["created_at"].endswith("+01:00") or a1["created_at"].endswith("+02:00")  # час події
+
+    r = client.post("/api/admin/announcements", json={"event_id": 1, "title": "Welcome", "message": "Hi"}, headers=auth)
+    a2 = r.json()["data"]
+    assert a2["priority"] == "normal"  # значення за замовчуванням
+
+    lst = client.get("/api/announcements?event_id=1").json()
+    assert lst["count"] == 2 and [x["id"] for x in lst["data"]] == [a2["id"], a1["id"]]  # нові спочатку
+    assert client.get("/api/announcements?event_id=2").json()["count"] == 0
+
+    # PUT змінює поля, created_at лишається
+    r = client.put(f"/api/admin/announcements/{a1['id']}", json={**body, "title": "Lunch moved v2", "priority": "urgent"}, headers=auth)
+    assert r.status_code == 200
+    assert r.json()["data"]["title"] == "Lunch moved v2" and r.json()["data"]["created_at"] == a1["created_at"]
+
+    # валідація і помилки
+    assert client.post("/api/admin/announcements", json={**body, "priority": "low"}, headers=auth).status_code == 422
+    assert client.post("/api/admin/announcements", json={**body, "event_id": 99}, headers=auth).status_code == 422
+    assert client.post("/api/admin/announcements", json={**body, "title": ""}, headers=auth).status_code == 422
+    assert client.put("/api/admin/announcements/999", json=body, headers=auth).status_code == 404
+    assert client.delete("/api/admin/announcements/999", headers=auth).status_code == 404
+
+    # захід з оголошеннями не видаляється
+    assert client.delete("/api/admin/events/1", headers=auth).json()["error"]["code"] == "in_use"
+
+    r = client.delete(f"/api/admin/announcements/{a1['id']}", headers=auth)
+    assert r.status_code == 204 and r.content == b""
+    assert client.get("/api/announcements").json()["count"] == 1
+
+
 def test_cors_for_vite(client):
     r = client.options(
         "/api/sessions",

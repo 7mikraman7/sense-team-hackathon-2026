@@ -41,6 +41,7 @@ python -m app.seed --reset              # або: python -m app.seed --reset ш�
 | `GET /api/sessions/{id}` | одна сесія |
 | `GET /api/rooms?event_id=`, `/api/rooms/{id}` | зали |
 | `GET /api/speakers`, `/api/speakers/{id}` | спікери |
+| `GET /api/announcements?event_id=` | оголошення, нові спочатку |
 
 ## Обрані (анонімний `user_id` з localStorage)
 
@@ -62,6 +63,7 @@ python -m app.seed --reset              # або: python -m app.seed --reset ш�
 | Сесії | `POST /api/admin/sessions`, `PUT|DELETE /api/admin/sessions/{id}` |
 | Зали | `POST /api/admin/rooms`, `PUT|DELETE /api/admin/rooms/{id}` |
 | Спікери | `POST /api/admin/speakers`, `PUT|DELETE /api/admin/speakers/{id}` |
+| Оголошення | `POST /api/admin/announcements`, `PUT|DELETE /api/admin/announcements/{id}` (поля `event_id`, `title`, `message`, `priority`: `normal`/`important`/`urgent`; `created_at` ставить сервер) |
 
 `POST` → 201, `PUT` приймає повний об'єкт, `DELETE` → 204 без тіла.
 Сервер перевіряє: `end_time` пізніше за `start_time`, існування зали/спікера/події, залу не можна
@@ -76,5 +78,5 @@ python -m app.seed --reset              # або: python -m app.seed --reset ш�
 
 ## Ще не реалізовано
 
-Оголошення (announcements), завантаження файлів (лише посилання), кілька спікерів на сесію,
+Завантаження файлів (лише посилання), кілька спікерів на сесію,
 переклади (uk/sk), міграції Alembic (схема створюється через `create_all`).

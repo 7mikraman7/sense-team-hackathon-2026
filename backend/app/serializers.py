@@ -68,6 +68,17 @@ def session_out(s: models.Session, zones: ZoneCache) -> dict:
     }
 
 
+def announcement_out(a: models.Announcement, zones: ZoneCache) -> dict:
+    return {
+        "id": a.id,
+        "event_id": a.event_id,
+        "title": a.title,
+        "message": a.message,
+        "priority": a.priority,
+        "created_at": iso(a.created_at, zones.for_event(a.event_id)),
+    }
+
+
 def local_date(dt: datetime, zone: ZoneInfo) -> date:
     return dt.astimezone(zone).date()
 
