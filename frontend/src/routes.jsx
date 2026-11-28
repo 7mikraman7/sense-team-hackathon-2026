@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom'
 import App from './App.jsx'
+import Admin from './pages/Admin.jsx'
 import AgendaPage from './pages/AgendaPage.jsx'
 
 /**
@@ -11,6 +12,7 @@ export default function AppRoutes() {
     <Routes>
       <Route path="/" element={<App />} />
       <Route path="/agenda" element={<AgendaPage />} />
+      <Route path="/admin" element={<Admin />} />
       <Route
         path="*"
         element={
