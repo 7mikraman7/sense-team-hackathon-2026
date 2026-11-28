@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowUpRight, CalendarPlus, Check, MapPin } from 'lucide-react'
 import ConflictBanner from './features/agenda/components/ConflictBanner.jsx'
+import ExportToCalendar from './features/agenda/components/ExportToCalendar.jsx'
 import { useFavorites } from './features/agenda/hooks/useFavorites.js'
 import { findConflicts } from './features/agenda/lib/conflicts.js'
 import { useSchedule } from './hooks/useSchedule.js'
@@ -248,6 +249,7 @@ export default function App() {
                 ? 'Your saved sessions, shared with the full agenda.'
                 : 'Pick the parallel sessions you want. Saved sessions sync with the agenda page.'}
             </p>
+            {personal && <ExportToCalendar count={favoriteSessions.length} className="export-cal" />}
             <ul>
               {visibleSessions.map(session => (
                 <SessionRow key={session.id} session={session} schedule={schedule}>

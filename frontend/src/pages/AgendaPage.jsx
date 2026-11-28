@@ -6,6 +6,7 @@ import { formatDateRange, isLive } from '../services/datetime.js'
 import { favoritesExportUrl } from '../services/favorites.js'
 import AgendaFilters from '../features/agenda/components/AgendaFilters.jsx'
 import ConflictBanner from '../features/agenda/components/ConflictBanner.jsx'
+import ExportToCalendar from '../features/agenda/components/ExportToCalendar.jsx'
 import HappeningNow from '../features/agenda/components/HappeningNow.jsx'
 import SessionDetails from '../features/agenda/components/SessionDetails.jsx'
 import SessionList from '../features/agenda/components/SessionList.jsx'
@@ -206,6 +207,9 @@ export default function AgendaPage() {
       )}
 
       <section className={styles.section} aria-label="Sessions">
+        {filters.favoritesOnly && (
+          <ExportToCalendar count={favoriteSessions.length} className={styles.exportCal} />
+        )}
         {isLoading && !schedule ? (
           <ScheduleSkeleton />
         ) : visibleSessions.length > 0 ? (
