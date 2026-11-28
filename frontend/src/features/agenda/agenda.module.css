@@ -486,7 +486,8 @@
   color: #585461;
 }
 
-.cardMeta span {
+ .cardMeta span,
+.nowItemMeta span {
   display: inline-flex;
   align-items: center;
   gap: 5px;
