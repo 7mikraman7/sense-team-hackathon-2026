@@ -1,0 +1,314 @@
+import { useEffect, useState } from 'react'
+import {
+  ArrowLeft,
+  CalendarDays,
+  ChevronRight,
+  DoorOpen,
+  FolderOpen,
+  LayoutDashboard,
+  LogOut,
+  Megaphone,
+  Menu,
+  Mic,
+  Plug,
+  Presentation,
+  ShieldCheck,
+} from 'lucide-react'
+import AdminSidebar from '../features/admin/AdminSidebar'
+import AdminDashboard from '../features/admin/AdminDashboard'
+
+const ADMIN_SECTIONS = [
+  {
+    id: 'dashboard',
+    label: 'Dashboard',
+    icon: LayoutDashboard,
+    status: 'ready',
+    description: 'Overview of event health, statistics and upcoming activity.',
+  },
+  {
+    id: 'events',
+    label: 'Events',
+    icon: CalendarDays,
+    status: 'soon',
+    description: 'Manage event details such as name, dates, timezone and venue.',
+    planned: [
+      'Create and edit the event profile',
+      'Configure dates, timezone and venue',
+      'Keep previous editions archived',
+    ],
+    apiNote: 'Will use /api/admin/events.',
+  },
+  {
+    id: 'sessions',
+    label: 'Sessions',
+    icon: Presentation,
+    status: 'soon',
+    description: 'Build the agenda and keep sessions free of room clashes.',
+    planned: [
+      'Schedule sessions with room and speaker',
+      'Surface overlapping sessions (409 room_conflict)',
+      'Attach presentation and photo links',
+    ],
+    apiNote: 'Will use /api/admin/sessions.',
+  },
+  {
+    id: 'rooms',
+    label: 'Rooms',
+    icon: DoorOpen,
+    status: 'soon',
+    description: 'Catalogue rooms, buildings and floor locations used by the agenda.',
+    planned: ['Add rooms to the event', 'Track building and floor location', 'Review room usage across the day'],
+    apiNote: 'Will use /api/admin/rooms.',
+  },
+  {
+    id: 'speakers',
+    label: 'Speakers',
+    icon: Mic,
+    status: 'soon',
+    description: 'Maintain the speaker directory linked from sessions.',
+    planned: ['Add speaker profiles', 'Manage bios and photo URLs', 'Reuse speakers across sessions'],
+    apiNote: 'Will use /api/admin/speakers.',
+  },
+  {
+    id: 'materials',
+    label: 'Materials',
+    icon: FolderOpen,
+    status: 'soon',
+    description: 'Keep slides, recordings and galleries discoverable after each session.',
+    planned: [
+      'Link presentation files per session',
+      'Link photo galleries per session',
+      'Spot sessions still missing materials',
+    ],
+    apiNote:
+      'Materials map to presentation_url and photos_url on sessions; the API has no separate materials endpoint.',
+  },
+  {
+    id: 'announcements',
+    label: 'Announcements',
+    icon: Megaphone,
+    status: 'soon',
+    description: 'Publish short updates that appear in the attendee application.',
+    planned: [
+      'Write announcements for the event',
+      'Choose normal, important or urgent priority',
+      'Review the publish history',
+    ],
+    apiNote: 'Will use /api/admin/announcements.',
+  },
+  {
+    id: 'logout',
+    label: 'Logout',
+    icon: LogOut,
+    status: 'soon',
+    description: 'End the admin session for this browser.',
+    apiNote:
+      'Sign-out will be enabled together with admin authentication (POST /api/admin/login). No credentials are handled in this build.',
+  },
+]
+
+const DEMO_EVENT = {
+  id: 1,
+  name: 'TECH FORWARD',
+  startDate: '2027-05-12',
+  endDate: '2027-05-12',
+  timezone: 'Europe/Prague',
+  location: 'Tech Forward Conference Centre',
+}
+
+const dateFormatter = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+
+function parseEventDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
+  const [year, month, day] = value.split('-').map(Number)
+  const parsed = new Date(Date.UTC(year, month - 1, day))
+  return Number.isNaN(parsed.getTime()) ? null : parsed
+}
+
+function formatEventDates(startDate, endDate) {
+  const start = parseEventDate(startDate)
+  if (!start) return 'Date to be confirmed'
+
+  const end = parseEventDate(endDate)
+  if (!end || endDate === startDate) return dateFormatter.format(start)
+
+  return `${dateFormatter.format(start)} – ${dateFormatter.format(end)}`
+}
+
+function ComingSoon({ section, onNavigate }) {
+  const Icon = section.icon
+
+  return (
+    <section
+      aria-labelledby="coming-soon-heading"
+      className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm shadow-slate-200/50 sm:p-8"
+    >
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-6">
+        <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-[#E20074]/10 text-[#E20074]">
+          <Icon size={26} aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-amber-700">
+            Coming soon
+          </span>
+          <h2 id="coming-soon-heading" className="mt-3 text-xl font-semibold tracking-tight text-slate-900">
+            {section.label}
+          </h2>
+          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">{section.description}</p>
+        </div>
+      </div>
+
+      {section.planned?.length ? (
+        <div className="mt-7 rounded-xl border border-slate-200 bg-[#F5F6FA] p-5">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">Planned in this module</p>
+          <ul className="mt-3 space-y-2.5">
+            {section.planned.map((item) => (
+              <li key={item} className="flex items-start gap-3 text-sm text-slate-600">
+                <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[#E20074]" aria-hidden="true" />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {section.apiNote ? (
+        <p className="mt-5 flex items-start gap-2 text-xs leading-relaxed text-slate-400">
+          <Plug size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <span>
+            <span className="font-semibold text-slate-500">Integration note: </span>
+            {section.apiNote}
+          </span>
+        </p>
+      ) : null}
+
+      <button
+        type="button"
+        onClick={() => onNavigate('dashboard')}
+        className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#16131F] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#2A2438]"
+      >
+        <ArrowLeft size={16} aria-hidden="true" />
+        Back to dashboard
+      </button>
+    </section>
+  )
+}
+
+export default function Admin({ event = DEMO_EVENT, initialSection = 'dashboard' }) {
+  const [activeSectionId, setActiveSectionId] = useState(initialSection)
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : false,
+  )
+
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1024px)')
+    const handleChange = (changeEvent) => setIsDesktop(changeEvent.matches)
+
+    query.addEventListener('change', handleChange)
+    return () => query.removeEventListener('change', handleChange)
+  }, [])
+
+  useEffect(() => {
+    if (!sidebarOpen) return undefined
+
+    const handleKeyDown = (keyboardEvent) => {
+      if (keyboardEvent.key === 'Escape') setSidebarOpen(false)
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [sidebarOpen])
+
+  const activeSection = ADMIN_SECTIONS.find((section) => section.id === activeSectionId) ?? ADMIN_SECTIONS[0]
+  const eventDateLabel = formatEventDates(event.startDate, event.endDate)
+
+  function handleNavigate(sectionId) {
+    setActiveSectionId(sectionId)
+    setSidebarOpen(false)
+    window.scrollTo({ top: 0 })
+  }
+
+  return (
+    <div className="flex min-h-screen bg-[#F5F6FA] text-slate-900 antialiased">
+      <AdminSidebar
+        sections={ADMIN_SECTIONS}
+        activeSectionId={activeSectionId}
+        onNavigate={handleNavigate}
+        event={event}
+        eventDateLabel={eventDateLabel}
+        open={sidebarOpen}
+        isDrawerHidden={!sidebarOpen && !isDesktop}
+        onClose={() => setSidebarOpen(false)}
+      />
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/85 backdrop-blur">
+          <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open navigation"
+              aria-controls="admin-sidebar"
+              aria-expanded={sidebarOpen}
+              className="grid size-10 shrink-0 place-items-center rounded-xl border border-slate-200 text-slate-600 transition-colors hover:bg-slate-100 lg:hidden"
+            >
+              <Menu size={18} aria-hidden="true" />
+            </button>
+
+            <nav aria-label="Breadcrumb" className="min-w-0">
+              <ol className="flex items-center gap-1.5 text-sm">
+                <li className="hidden text-slate-400 sm:block">Admin</li>
+                <li aria-hidden="true" className="hidden text-slate-300 sm:block">
+                  <ChevronRight size={14} />
+                </li>
+                <li className="truncate font-medium text-slate-700" aria-current="page">
+                  {activeSection.label}
+                </li>
+              </ol>
+            </nav>
+
+            <div className="ml-auto flex min-w-0 items-center gap-2">
+              <span className="hidden min-w-0 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 sm:flex">
+                <CalendarDays size={14} className="shrink-0 text-[#E20074]" aria-hidden="true" />
+                <span className="truncate">{event.name}</span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#E20074]/10 px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#E20074]">
+                <ShieldCheck size={13} aria-hidden="true" />
+                Preview
+              </span>
+            </div>
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+          <div className="mb-6">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#E20074]">
+              {activeSectionId === 'dashboard' ? 'Overview' : 'Module'}
+            </p>
+            <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-slate-900">
+              {activeSection.label}
+            </h1>
+            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-500">{activeSection.description}</p>
+          </div>
+
+          {activeSectionId === 'dashboard' ? (
+            <AdminDashboard event={event} eventDateLabel={eventDateLabel} onNavigate={handleNavigate} />
+          ) : (
+            <ComingSoon section={activeSection} onNavigate={handleNavigate} />
+          )}
+
+          <p className="mt-8 border-t border-slate-200 pt-5 text-xs leading-relaxed text-slate-400">
+            SenseEvent admin · milestone 1 · local navigation and layout only. No authentication, CRUD or API requests
+            are made on this screen.
+          </p>
+        </main>
+      </div>
+    </div>
+  )
+}
