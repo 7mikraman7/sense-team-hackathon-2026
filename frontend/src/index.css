@@ -1,7 +1,45 @@
 @import "tailwindcss";
-:root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#201d26;background:#f5f6fa;color-scheme:light}
+:root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--tf-text);background:var(--tf-bg);color-scheme:light}
+/* Спільна палітра публічного сайту (головна, /agenda, AI-асистент).
+   Світла тема = колишні значення без змін. Темна вмикається атрибутом data-theme="dark"
+   на <html> (див. features/theme). Адмінка та /display його не отримують. */
+:root{
+  --tf-bg:#f5f6fa;--tf-text:#201d26;--tf-strong:#20172e;
+  --tf-surface:#fff;--tf-surface-2:#fbfafc;--tf-surface-3:#f1eef5;--tf-surface-3-hover:#e7e2ee;--tf-surface-4:#f7f5fa;--tf-hover:#f7f5fa;--tf-clear-hover:#eeeaf2;
+  --tf-border:#dedce4;--tf-border-soft:#e9e6ec;--tf-border-dash:#d6d2de;--tf-border-control:#dedce4;--tf-border-bubble:#e2dfe8;
+  --tf-muted:#585461;--tf-muted-2:#6d6880;--tf-text-2:#3b3547;--tf-text-3:#4a4557;--tf-bubble-text:#2a2434;--tf-dot:#b3adc0;
+  --tf-accent-text:#a90057;--tf-accent-soft:#fff0f6;--tf-accent-soft-2:#ffe1ef;--tf-accent-soft-hover:#ffe3ef;--tf-accent-border:#f3b8d3;
+  --tf-live-from:#fff5fa;--tf-live-ring:#ffd7e9;--tf-upnext:#fbf7fb;
+  --tf-ink:#20172e;--tf-ink-hover:#2f2244;--tf-hero-bg:#20172e;--tf-hero-ring:transparent;
+  --tf-launcher-bg:#20172e;--tf-launcher-hover:#2f2244;--tf-launcher-border:#20172e;
+  --tf-switch-bg:#e8e7ed;--tf-switch-on:#fff;
+  --tf-warn-bg:#fffaf0;--tf-warn-border:#f0c98a;--tf-warn-text:#5c4413;--tf-warn-icon:#b35c00;--tf-warn-badge-bg:#fff1d6;--tf-warn-badge-text:#7a4d05;
+  --tf-danger-bg:#fdf3f3;--tf-danger-border:#f2c2c2;--tf-danger-border-2:#e0b4b4;--tf-danger-text:#7d2020;
+  --tf-skeleton-a:#eeecf1;--tf-skeleton-b:#f7f6f9;
+  --tf-scrim:rgb(20 12 28 / 55%);
+  --tf-shadow-dialog:0 24px 60px rgb(18 10 26 / 32%);--tf-shadow-panel:0 24px 60px rgb(18 10 26 / 26%);--tf-shadow-launcher:0 12px 30px rgb(32 23 46 / 28%);
+  --tf-focus:#0968d8;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --tf-bg:#181420;--tf-text:#f1eef6;--tf-strong:#fff;
+  --tf-surface:#282232;--tf-surface-2:#211b2a;--tf-surface-3:#382f46;--tf-surface-3-hover:#453b55;--tf-surface-4:#211b2a;--tf-hover:#332b40;--tf-clear-hover:#3a3247;
+  --tf-border:#4a4158;--tf-border-soft:#3a3347;--tf-border-dash:#55496a;--tf-border-control:#857b97;--tf-border-bubble:#4a4158;
+  --tf-muted:#bab3c7;--tf-muted-2:#a9a2b9;--tf-text-2:#ddd7e7;--tf-text-3:#cfc8da;--tf-bubble-text:#ece8f2;--tf-dot:#8b839c;
+  --tf-accent-text:#ff8cc4;--tf-accent-soft:#3d2037;--tf-accent-soft-2:#54243f;--tf-accent-soft-hover:#4b2644;--tf-accent-border:#86406a;
+  --tf-live-from:#35202f;--tf-live-ring:#6a2f55;--tf-upnext:#2f2639;
+  --tf-ink:#e20074;--tf-ink-hover:#c4005f;--tf-hero-bg:#20172e;--tf-hero-ring:#4a4158;
+  --tf-launcher-bg:#382f46;--tf-launcher-hover:#453b55;--tf-launcher-border:#5a4d6e;
+  --tf-switch-bg:#1f1928;--tf-switch-on:#3a3248;
+  --tf-warn-bg:#2d2416;--tf-warn-border:#7a5a22;--tf-warn-text:#f1d9a8;--tf-warn-icon:#f0a850;--tf-warn-badge-bg:#4a3a16;--tf-warn-badge-text:#f5d891;
+  --tf-danger-bg:#331c22;--tf-danger-border:#7a3b46;--tf-danger-border-2:#8a4a55;--tf-danger-text:#ffb3b3;
+  --tf-skeleton-a:#2b2536;--tf-skeleton-b:#362f43;
+  --tf-scrim:rgb(0 0 0 / 68%);
+  --tf-shadow-dialog:0 24px 60px rgb(0 0 0 / 55%);--tf-shadow-panel:0 24px 60px rgb(0 0 0 / 55%);--tf-shadow-launcher:0 12px 30px rgb(0 0 0 / 50%);
+  --tf-focus:#7ab8ff;
+}
 *{box-sizing:border-box}
 body{margin:0}
 button,a{touch-action:manipulation}
 button{cursor:pointer}
-:focus-visible{outline:3px solid #0968d8;outline-offset:4px}
+:focus-visible{outline:3px solid var(--tf-focus);outline-offset:4px}
