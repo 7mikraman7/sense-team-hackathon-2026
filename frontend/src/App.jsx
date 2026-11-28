@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDown, ArrowUpRight, Check, MapPin, Plus } from 'lucide-react'
-import { conflictSessionIds, overlaps } from './features/agenda/lib/conflicts.js'
+import { ArrowDown, ArrowUpRight, CalendarPlus, Check, MapPin } from 'lucide-react'
+import ConflictBanner from './features/agenda/components/ConflictBanner.jsx'
+import { useFavorites } from './features/agenda/hooks/useFavorites.js'
+import { findConflicts } from './features/agenda/lib/conflicts.js'
 import { useSchedule } from './hooks/useSchedule.js'
 import { EVENT_ID, request, unwrapList } from './services/api.js'
 import { formatDateRange, formatTimeRange } from './services/datetime.js'
@@ -9,7 +11,9 @@ import { getSessionsNow } from './services/schedule.js'
 import './App.css'
 
 const demoTime = import.meta.env.VITE_DEMO_TIME || undefined
-const storageKey = `tech-forward-home-sessions-${EVENT_ID}`
+
+/** Стабільна порожня колекція: інакше кожен рендер створює новий масив і ламає useMemo. */
+const EMPTY = []
 
 function loadLiveSessions(signal) {
   return getSessionsNow(EVENT_ID, { signal, at: demoTime })
@@ -56,15 +60,6 @@ function useHomeFeed(load, interval) {
   return { ...state, retry }
 }
 
-function readChoices() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey))
-    return Array.isArray(saved) ? saved.filter(Number.isInteger) : []
-  } catch {
-    return []
-  }
-}
-
 function SectionStatus({ isLoading, error, empty, label, emptyMessage, retry }) {
   if (isLoading) return <p className="hint" role="status">Loading {label}…</p>
   if (error) {
@@ -104,31 +99,24 @@ export default function App() {
   const { schedule, error, isLoading, refresh } = useSchedule()
   const live = useHomeFeed(loadLiveSessions, demoTime ? undefined : 60000)
   const announcements = useHomeFeed(loadAnnouncements, 60000)
-  const [choices, setChoices] = useState(readChoices)
+  // Той самий серверний список обраного, що й на /agenda (services/favorites.js),
+  // інакше «Мій день» на головній і на /agenda показував різні набори.
+  const { favoriteIds, toggle, error: favoriteError } = useFavorites()
   const [personal, setPersonal] = useState(false)
 
   const event = schedule?.event
   const eventName = event?.name || 'TECH FORWARD'
   const eventDate = formatDateRange(event?.start_date, event?.end_date, schedule?.timezone)
-  const sessions = schedule?.sessions || []
-  const parallelIds = conflictSessionIds(sessions)
-  const visibleSessions = personal
-    ? sessions.filter(session => !parallelIds.has(session.id) || choices.includes(session.id))
-    : sessions
+  const sessions = schedule?.sessions ?? EMPTY
 
-  function select(session) {
-    const next = choices.includes(session.id)
-      ? choices.filter(id => id !== session.id)
-      : [
-          ...choices.filter(id => {
-            const chosen = schedule.sessionsById.get(id)
-            return chosen && !overlaps(chosen, session)
-          }),
-          session.id,
-        ]
-    setChoices(next)
-    try { localStorage.setItem(storageKey, JSON.stringify(next)) } catch { /* Keep the selection for this visit. */ }
-  }
+  const favoriteSessions = useMemo(
+    () => sessions.filter(session => favoriteIds.has(session.id)),
+    [sessions, favoriteIds],
+  )
+  // Конфлікти показуємо, а не приховуємо: те саме правило, що на /agenda.
+  const conflictPairs = useMemo(() => findConflicts(favoriteSessions), [favoriteSessions])
+  const timezone = schedule?.timezone || 'UTC'
+  const visibleSessions = personal ? favoriteSessions : sessions
 
   return (
     <main className="event">
@@ -192,29 +180,45 @@ export default function App() {
         </div>
         <SectionStatus
           isLoading={isLoading} error={error} empty={!visibleSessions.length}
-          label="the agenda" emptyMessage={sessions.length ? 'No sessions selected.' : 'No sessions have been scheduled.'} retry={refresh}
+          label="the agenda"
+          emptyMessage={sessions.length ? 'No sessions saved yet. Use Save to build your agenda.' : 'No sessions have been scheduled.'}
+          retry={refresh}
         />
+        {favoriteError && (
+          <p className="hint" role="alert">Your saved sessions could not be updated. {favoriteError.message}</p>
+        )}
+        {!isLoading && !error && conflictPairs.length > 0 && !personal && (
+          <ConflictBanner pairs={conflictPairs} timezone={timezone} />
+        )}
         {!isLoading && !error && visibleSessions.length > 0 && (
           <>
-            {parallelIds.size > 0 && (
-              <p className="hint">{personal ? 'Your shared and selected sessions. Selections are saved on this device.' : 'Choose which parallel sessions to include in My agenda.'}</p>
-            )}
+            <p className="hint">
+              {personal
+                ? 'Your saved sessions, shared with the full agenda.'
+                : 'Pick the parallel sessions you want. Saved sessions sync with the agenda page.'}
+            </p>
             <ul>
               {visibleSessions.map(session => (
                 <SessionRow key={session.id} session={session} schedule={schedule}>
-                  {parallelIds.has(session.id) && (
-                    <button className="pick" aria-label={`Select ${session.title}`} aria-pressed={choices.includes(session.id)} onClick={() => select(session)}>
-                      {choices.includes(session.id) ? <><Check size={16} /> Selected</> : <><Plus size={16} /> Select</>}
-                    </button>
-                  )}
+                  <button
+                    className="pick"
+                    aria-pressed={favoriteIds.has(session.id)}
+                    aria-label={`${favoriteIds.has(session.id) ? 'Remove from' : 'Add to'} my agenda: ${session.title}`}
+                    onClick={() => toggle(session.id)}
+                  >
+                    {favoriteIds.has(session.id)
+                      ? <><Check size={16} aria-hidden="true" /> Saved</>
+                      : <><CalendarPlus size={16} aria-hidden="true" /> Save</>}
+                  </button>
                 </SessionRow>
               ))}
             </ul>
           </>
         )}
-        {!isLoading && !error && personal && parallelIds.size > 0 && !choices.some(id => parallelIds.has(id)) && (
-          <button className="choose" onClick={() => setPersonal(false)}>Choose a parallel session →</button>
+        {!isLoading && !error && personal && !favoriteSessions.length && (
+          <button className="choose" onClick={() => setPersonal(false)}>Choose sessions →</button>
         )}
+        <p className="hint"><Link to="/agenda">Open the full agenda →</Link></p>
       </section>
     </main>
   )
