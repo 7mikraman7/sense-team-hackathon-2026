@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowUpRight, CalendarPlus, Check, MapPin } from 'lucide-react'
 import ConflictBanner from './features/agenda/components/ConflictBanner.jsx'
 import ExportToCalendar from './features/agenda/components/ExportToCalendar.jsx'
+import ThemeToggle from './features/theme/ThemeToggle.jsx'
+import { usePublicTheme } from './features/theme/useTheme.js'
 import { useFavorites } from './features/agenda/hooks/useFavorites.js'
 import { findConflicts } from './features/agenda/lib/conflicts.js'
 import { useSchedule } from './hooks/useSchedule.js'
@@ -130,6 +132,7 @@ export default function App() {
   // інакше «Мій день» на головній і на /agenda показував різні набори.
   const { favoriteIds, toggle, error: favoriteError } = useFavorites()
   const [personal, setPersonal] = useState(false)
+  usePublicTheme()
   const now = useNow()
 
   const event = schedule?.event
@@ -160,7 +163,10 @@ export default function App() {
     <main className="event">
       <header>
         <a href="#top" className="brand"><ArrowUpRight aria-hidden="true" /> {event?.name || 'Tech Forward'}</a>
-        <a href="#agenda">Agenda ↓</a>
+        <div className="header-actions">
+          <ThemeToggle />
+          <a href="#agenda">Agenda ↓</a>
+        </div>
       </header>
 
       <section className="poster" id="top">

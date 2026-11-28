@@ -1,0 +1,41 @@
+/* Перемикач теми: той самий візуальний мотив, що й «All sessions / My agenda». */
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--tf-switch-bg);
+}
+
+.option {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tf-muted);
+}
+
+.option:hover {
+  color: var(--tf-strong);
+}
+
+.option[aria-pressed='true'] {
+  background: var(--tf-switch-on);
+  color: var(--tf-strong);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 14%);
+}
+
+.option:focus-visible {
+  outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+  .option {
+    width: 40px;
+    height: 36px;
+  }
+}

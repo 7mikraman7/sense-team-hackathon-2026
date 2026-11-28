@@ -7,6 +7,8 @@ import { favoritesExportUrl } from '../services/favorites.js'
 import AgendaFilters from '../features/agenda/components/AgendaFilters.jsx'
 import ConflictBanner from '../features/agenda/components/ConflictBanner.jsx'
 import ExportToCalendar from '../features/agenda/components/ExportToCalendar.jsx'
+import ThemeToggle from '../features/theme/ThemeToggle.jsx'
+import { usePublicTheme } from '../features/theme/useTheme.js'
 import HappeningNow from '../features/agenda/components/HappeningNow.jsx'
 import SessionDetails from '../features/agenda/components/SessionDetails.jsx'
 import SessionList from '../features/agenda/components/SessionList.jsx'
@@ -59,6 +61,7 @@ export default function AgendaPage() {
   const { sessions: nowFromServer } = useHappeningNow()
   const { favoriteIds, isFavorite, toggle, isSaving: isSavingFavorites, error: favoriteError } = useFavorites()
   const now = useNow()
+  usePublicTheme()
 
   // Стабільні значення для залежностей хуків (schedule спочатку null).
   const sessions = schedule?.sessions ?? EMPTY
@@ -118,9 +121,12 @@ export default function AgendaPage() {
         <Link to="/" className={styles.brand}>
           <ArrowUpRight className={styles.brandMark} aria-hidden="true" /> Tech Forward
         </Link>
-        <Link to="/" className={styles.backLink}>
-          <ArrowLeft size={15} aria-hidden="true" /> Back to home
-        </Link>
+        <div className={styles.headerActions}>
+          <ThemeToggle />
+          <Link to="/" className={styles.backLink}>
+            <ArrowLeft size={15} aria-hidden="true" /> Back to home
+          </Link>
+        </div>
       </header>
 
       <section className={styles.hero}>
