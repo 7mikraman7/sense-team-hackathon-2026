@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom'
 import App from './App.jsx'
 import Admin from './pages/Admin.jsx'
 import AgendaPage from './pages/AgendaPage.jsx'
+import LiveDisplay from './pages/LiveDisplay.jsx'
 
 /**
  * Таблиця маршрутів застосунку.
@@ -13,6 +14,8 @@ export default function AppRoutes() {
       <Route path="/" element={<App />} />
       <Route path="/agenda" element={<AgendaPage />} />
       <Route path="/admin" element={<Admin />} />
+      {/* Публічний екран для зали/проєктора: без авторизації й без навігації. */}
+      <Route path="/display" element={<LiveDisplay />} />
       <Route
         path="*"
         element={

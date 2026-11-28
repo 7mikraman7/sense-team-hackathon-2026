@@ -21,6 +21,7 @@ import {
 
 import { dayKey, formatDate, formatTime } from '../../services/datetime.js'
 import EventSharing from './EventSharing.jsx'
+import OpenLiveDisplay from './OpenLiveDisplay.jsx'
 
 const MODULES = [
   {
@@ -434,6 +435,8 @@ export default function AdminDashboard({ event, eventDateLabel, dashboard, onNav
       </section>
 
       <EventSharing key={selectedEventId ?? 'none'} event={event} eventDateLabel={eventDateLabel} />
+
+      <OpenLiveDisplay event={event} selectedEventId={selectedEventId} />
 
       <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="min-w-0 space-y-6 xl:col-span-2">
