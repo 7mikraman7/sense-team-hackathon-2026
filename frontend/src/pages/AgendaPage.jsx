@@ -130,7 +130,10 @@ export default function AgendaPage() {
         <Link to="/" className={styles.backLink}>
           <ArrowLeft size={15} aria-hidden="true" /> {labels.backHome}
         </Link>
-        <LanguageSelect />
+        <div className={styles.headerActions}>
+          <LanguageSelect />
+          <ThemeToggle />
+        </div>
       </header>
 
       <section className={styles.hero}>

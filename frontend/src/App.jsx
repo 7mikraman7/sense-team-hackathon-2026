@@ -15,6 +15,7 @@ import { getSessionsNow } from './services/schedule.js'
 import { withNextUp } from './features/agenda/lib/sessions.js'
 import { useNow } from './features/agenda/hooks/useNow.js'
 import AssistantWidget from './features/assistant/AssistantWidget.jsx'
+import ConferenceCountdown from './features/countdown/ConferenceCountdown.jsx'
 import LanguageSelect from './i18n/LanguageSelect.jsx'
 import { useLanguage } from './i18n/language.js'
 import './App.css'
@@ -174,6 +175,7 @@ export default function App() {
         <div className="event-header-brand">
           <a href="#top" className="brand"><ArrowUpRight aria-hidden="true" /> {event?.name || 'Tech Forward'}</a>
           <LanguageSelect />
+          <ThemeToggle />
         </div>
         <a href="#agenda">{labels.agenda} ↓</a>
       </header>
@@ -188,6 +190,12 @@ export default function App() {
             <p className="event-meta">{[eventDate, event.location].filter(Boolean).join(' · ')}</p>
           )}
           <Link className="action" to="/agenda">{labels.viewAgenda} <ArrowDown size={17} /></Link>
+          <ConferenceCountdown
+            event={event}
+            sessions={sessions}
+            isLoading={isLoading}
+            now={demoTime ? new Date(demoTime) : undefined}
+          />
         </div>
       </section>
       {!isLoading && schedule?.eventError && (
