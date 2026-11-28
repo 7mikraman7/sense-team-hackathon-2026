@@ -1,7 +1,5 @@
 import { CalendarDays, Sparkles, X } from 'lucide-react'
 
-const STATUS_DOT = 'after:absolute after:right-3 after:top-1/2 after:size-1.5 after:-translate-y-1/2 after:rounded-full after:bg-amber-300/80'
-
 export default function AdminSidebar({
   sections,
   activeSectionId,
@@ -46,7 +44,6 @@ export default function AdminSidebar({
             isActive
               ? 'bg-[#E20074] text-white shadow-lg shadow-[#E20074]/25'
               : 'text-white/65 hover:bg-white/10 hover:text-white',
-            !isActive && section.status !== 'ready' ? STATUS_DOT : '',
           ].join(' ')}
         >
           <Icon
@@ -55,12 +52,6 @@ export default function AdminSidebar({
             className={isActive ? 'text-white' : 'text-white/45 group-hover:text-white/80'}
           />
           <span className="flex-1 truncate">{section.label}</span>
-          {!isActive && section.status !== 'ready' ? <span className="sr-only">(coming soon)</span> : null}
-          {isActive && section.status !== 'ready' ? (
-            <span className="rounded-md bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide">
-              Soon
-            </span>
-          ) : null}
         </button>
       </li>
     )

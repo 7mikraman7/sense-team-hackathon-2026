@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  ArrowLeft,
   CalendarDays,
   ChevronRight,
   DoorOpen,
@@ -10,7 +9,6 @@ import {
   Megaphone,
   Menu,
   Mic,
-  Plug,
   Presentation,
   ShieldCheck,
 } from 'lucide-react'
@@ -21,6 +19,7 @@ import RoomManager from '../features/admin/RoomManager'
 import SpeakerManager from '../features/admin/SpeakerManager'
 import SessionManager from '../features/admin/SessionManager'
 import MaterialsManager from '../features/admin/MaterialsManager'
+import AnnouncementsManager from '../features/admin/AnnouncementsManager'
 import AdminLogin from '../features/admin/AdminLogin'
 import useAdminDashboard from '../features/admin/useAdminDashboard'
 import { clearToken, getToken, onAdminUnauthorized } from '../features/admin/adminApi'
@@ -33,64 +32,49 @@ const ADMIN_SECTIONS = [
     id: 'dashboard',
     label: 'Dashboard',
     icon: LayoutDashboard,
-    status: 'ready',
     description: 'Overview of event health, statistics and upcoming activity.',
   },
   {
     id: 'events',
     label: 'Events',
     icon: CalendarDays,
-    status: 'ready',
     description: 'Manage event details such as name, dates, timezone and venue.',
   },
   {
     id: 'sessions',
     label: 'Sessions',
     icon: Presentation,
-    status: 'ready',
     description: 'Schedule sessions with rooms, speakers and materials for the selected event.',
   },
   {
     id: 'rooms',
     label: 'Rooms',
     icon: DoorOpen,
-    status: 'ready',
     description: 'Catalogue rooms, buildings and floor locations used by the agenda.',
   },
   {
     id: 'speakers',
     label: 'Speakers',
     icon: Mic,
-    status: 'ready',
     description: 'Manage speaker profiles shared across events and linked to sessions.',
   },
   {
     id: 'materials',
     label: 'Materials',
     icon: FolderOpen,
-    status: 'ready',
     description: 'Attach presentation and photo gallery links to the sessions of the selected event.',
   },
   {
     id: 'announcements',
     label: 'Announcements',
     icon: Megaphone,
-    status: 'soon',
-    description: 'Publish short updates that appear in the attendee application.',
-    planned: [
-      'Write announcements for the event',
-      'Choose normal, important or urgent priority',
-      'Review the publish history',
-    ],
-    apiNote: 'Will use /api/admin/announcements.',
+    description: 'Publish short updates and set their priority for the selected event.',
   },
   {
     id: 'logout',
     label: 'Logout',
     icon: LogOut,
-    status: 'ready',
     description: 'End the admin session for this browser tab.',
-    apiNote: 'Clears the JWT from sessionStorage and returns to the sign-in screen.',
   },
 ]
 
@@ -188,65 +172,6 @@ function readInitialSession() {
   }
 
   return { token, notice: null }
-}
-
-function ComingSoon({ section, onNavigate }) {
-  const Icon = section.icon
-
-  return (
-    <section
-      aria-labelledby="coming-soon-heading"
-      className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm shadow-slate-200/50 sm:p-8"
-    >
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-6">
-        <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-[#E20074]/10 text-[#E20074]">
-          <Icon size={26} aria-hidden="true" />
-        </span>
-        <div className="min-w-0">
-          <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-amber-700">
-            Coming soon
-          </span>
-          <h2 id="coming-soon-heading" className="mt-3 text-xl font-semibold tracking-tight text-slate-900">
-            {section.label}
-          </h2>
-          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">{section.description}</p>
-        </div>
-      </div>
-
-      {section.planned?.length ? (
-        <div className="mt-7 rounded-xl border border-slate-200 bg-[#F5F6FA] p-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">Planned in this module</p>
-          <ul className="mt-3 space-y-2.5">
-            {section.planned.map((item) => (
-              <li key={item} className="flex items-start gap-3 text-sm text-slate-600">
-                <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[#E20074]" aria-hidden="true" />
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      {section.apiNote ? (
-        <p className="mt-5 flex items-start gap-2 text-xs leading-relaxed text-slate-400">
-          <Plug size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-          <span>
-            <span className="font-semibold text-slate-500">Integration note: </span>
-            {section.apiNote}
-          </span>
-        </p>
-      ) : null}
-
-      <button
-        type="button"
-        onClick={() => onNavigate('dashboard')}
-        className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#16131F] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#2A2438]"
-      >
-        <ArrowLeft size={16} aria-hidden="true" />
-        Back to dashboard
-      </button>
-    </section>
-  )
 }
 
 export default function Admin({ initialSection = 'dashboard' }) {
@@ -497,13 +422,24 @@ export default function Admin({ initialSection = 'dashboard' }) {
               onRefresh={dashboard.refresh}
               onNavigate={handleNavigate}
             />
-          ) : (
-            <ComingSoon section={activeSection} onNavigate={handleNavigate} />
-          )}
+          ) : activeSectionId === 'announcements' ? (
+            <AnnouncementsManager
+              key={dashboard.selectedEventId ?? 'none'}
+              event={dashboard.selectedEvent}
+              announcements={dashboard.announcements}
+              announcementsError={
+                dashboard.failures.find((failure) => failure.resource === 'announcements')?.message ?? null
+              }
+              isLoading={dashboard.isLoading}
+              isRefreshing={dashboard.isRefreshing}
+              onRefresh={dashboard.refresh}
+              onNavigate={handleNavigate}
+            />
+          ) : null}
 
           <p className="mt-8 border-t border-slate-200 pt-5 text-xs leading-relaxed text-slate-400">
-            SenseEvent admin · dashboard data is read live from the public event API. Events, rooms, speakers,
-            sessions and materials can be managed here; additional management modules will arrive in future updates.
+            SenseEvent admin · dashboard data is read live from the public event API. Events, sessions, rooms,
+            speakers, materials and announcements can all be managed here.
           </p>
         </main>
       </div>
