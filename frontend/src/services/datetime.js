@@ -104,3 +104,21 @@ export function isLive(session, now = new Date()) {
   if (!start || !end) return false
   return start <= now && now < end
 }
+
+/**
+ * Відлік до початку: "Starts in 12 min", "Starts in 2 h 5 min".
+ * Округлення вгору, щоб за 30 секунд до початку не показувати "0 min".
+ * Далі ніж за добу відлік не має сенсу — краще показати дату, тому '' .
+ * Для сесії, що вже почалася (або без часу), теж '' .
+ */
+export function countdown(startValue, now = new Date()) {
+  const start = parseDate(startValue)
+  if (!start) return ''
+  const minutes = Math.ceil((start - now) / 60000)
+  if (!Number.isFinite(minutes) || minutes <= 0) return ''
+  if (minutes > 24 * 60) return ''
+  if (minutes < 60) return `Starts in ${minutes} min`
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  return rest ? `Starts in ${hours} h ${rest} min` : `Starts in ${hours} h`
+}
