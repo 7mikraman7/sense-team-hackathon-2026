@@ -331,3 +331,21 @@ def test_cors_for_vite(client):
         headers={"Origin": "http://localhost:5173", "Access-Control-Request-Method": "GET"},
     )
     assert r.headers.get("access-control-allow-origin") == "http://localhost:5173"
+
+
+def test_parse_origins_strips_whitespace_and_trailing_slash():
+    """Забудь-слеш у CORS_ORIGINS не має ламати CORS: нормалізуємо значення."""
+    from app.config import parse_origins
+
+    assert parse_origins(" https://a.example/ , https://b.example ") == [
+        "https://a.example",
+        "https://b.example",
+    ]
+
+
+def test_parse_origins_drops_empty_and_duplicates():
+    from app.config import parse_origins
+
+    assert parse_origins("https://a.example,, https://a.example/ ,") == ["https://a.example"]
+    assert parse_origins("   ") == []
+

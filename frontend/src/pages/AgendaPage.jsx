@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowUpRight, CalendarDays, MapPin, RefreshCw, SearchX, TriangleAlert } from 'lucide-react'
 import { useSchedule } from '../hooks/useSchedule.js'
 import { formatDateRange, isLive } from '../services/datetime.js'
+import { favoritesExportUrl } from '../services/favorites.js'
 import AgendaFilters from '../features/agenda/components/AgendaFilters.jsx'
 import ConflictBanner from '../features/agenda/components/ConflictBanner.jsx'
 import HappeningNow from '../features/agenda/components/HappeningNow.jsx'
@@ -55,7 +56,7 @@ function ErrorBanner({ error, onRetry }) {
 export default function AgendaPage() {
   const { schedule, error, isLoading, refresh } = useSchedule()
   const { sessions: nowFromServer } = useHappeningNow()
-  const { favoriteIds, isFavorite, toggle, error: favoriteError } = useFavorites()
+  const { favoriteIds, isFavorite, toggle, isSaving: isSavingFavorites, error: favoriteError } = useFavorites()
   const now = useNow()
 
   // Стабільні значення для залежностей хуків (schedule спочатку null).
@@ -188,6 +189,10 @@ export default function AgendaPage() {
           allRooms={filters.allRooms}
           query={filters.query}
           favoritesOnly={filters.favoritesOnly}
+          calendarUrl={
+            filters.favoritesOnly && favoriteSessions.length > 0 ? favoritesExportUrl() : null
+          }
+          calendarBusy={isSavingFavorites}
           roomCounts={filters.roomCounts}
           visibleCount={visibleSessions.length}
           totalCount={filters.favoritesOnly ? favoriteSessions.length : totalCount}
