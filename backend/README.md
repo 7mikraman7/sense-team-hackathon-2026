@@ -1,7 +1,7 @@
 # Backend — Beyond the Agenda
 
-FastAPI + SQLAlchemy + SQLite (Python 3.12). Адреса для фронтенду: `http://localhost:8000`.
-Інтерактивна документація (Swagger): `http://localhost:8000/docs`.
+FastAPI + SQLAlchemy + SQLite (Python 3.12). Адреса для фронтенду: `http://localhost:8001`.
+Інтерактивна документація (Swagger): `http://localhost:8001/docs`.
 
 ## Запуск
 
@@ -11,7 +11,7 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env        # за потреби змініть ADMIN_PASSWORD і JWT_SECRET
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --reload --port 8001
 ```
 
 При першому старті створюється `app.db` і імпортуються дані зі спільного файлу `data/techforward.json`
