@@ -19,6 +19,7 @@ import AdminDashboard from '../features/admin/AdminDashboard'
 import EventManager from '../features/admin/EventManager'
 import RoomManager from '../features/admin/RoomManager'
 import SpeakerManager from '../features/admin/SpeakerManager'
+import SessionManager from '../features/admin/SessionManager'
 import AdminLogin from '../features/admin/AdminLogin'
 import useAdminDashboard from '../features/admin/useAdminDashboard'
 import { clearToken, getToken, onAdminUnauthorized } from '../features/admin/adminApi'
@@ -45,14 +46,8 @@ const ADMIN_SECTIONS = [
     id: 'sessions',
     label: 'Sessions',
     icon: Presentation,
-    status: 'soon',
-    description: 'Build the agenda and keep sessions free of room clashes.',
-    planned: [
-      'Schedule sessions with room and speaker',
-      'Surface overlapping sessions (409 room_conflict)',
-      'Attach presentation and photo links',
-    ],
-    apiNote: 'Will use /api/admin/sessions.',
+    status: 'ready',
+    description: 'Schedule sessions with rooms, speakers and materials for the selected event.',
   },
   {
     id: 'rooms',
@@ -483,13 +478,27 @@ export default function Admin({ initialSection = 'dashboard' }) {
               isRefreshing={dashboard.isRefreshing}
               onRefresh={dashboard.refresh}
             />
+          ) : activeSectionId === 'sessions' ? (
+            <SessionManager
+              event={dashboard.selectedEvent}
+              sessions={dashboard.sessions}
+              rooms={dashboard.rooms}
+              speakers={dashboard.speakers}
+              sessionsError={dashboard.failures.find((failure) => failure.resource === 'sessions')?.message ?? null}
+              roomsError={dashboard.failures.find((failure) => failure.resource === 'rooms')?.message ?? null}
+              speakersError={dashboard.failures.find((failure) => failure.resource === 'speakers')?.message ?? null}
+              isLoading={dashboard.isLoading}
+              isRefreshing={dashboard.isRefreshing}
+              onRefresh={dashboard.refresh}
+              onNavigate={handleNavigate}
+            />
           ) : (
             <ComingSoon section={activeSection} onNavigate={handleNavigate} />
           )}
 
           <p className="mt-8 border-t border-slate-200 pt-5 text-xs leading-relaxed text-slate-400">
-            SenseEvent admin · dashboard data is read live from the public event API. Events, rooms and speakers can be
-            managed here; additional management modules will arrive in future updates.
+            SenseEvent admin · dashboard data is read live from the public event API. Events, rooms, speakers and
+            sessions can be managed here; additional management modules will arrive in future updates.
           </p>
         </main>
       </div>
