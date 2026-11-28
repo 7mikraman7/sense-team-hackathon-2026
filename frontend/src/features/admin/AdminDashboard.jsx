@@ -505,7 +505,8 @@ export default function AdminDashboard({ event, eventDateLabel, dashboard, onNav
                       {module.id !== 'events' &&
                       module.id !== 'rooms' &&
                       module.id !== 'speakers' &&
-                      module.id !== 'sessions' ? (
+                      module.id !== 'sessions' &&
+                      module.id !== 'materials' ? (
                         <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                           Soon
                         </span>

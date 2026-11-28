@@ -20,6 +20,7 @@ import EventManager from '../features/admin/EventManager'
 import RoomManager from '../features/admin/RoomManager'
 import SpeakerManager from '../features/admin/SpeakerManager'
 import SessionManager from '../features/admin/SessionManager'
+import MaterialsManager from '../features/admin/MaterialsManager'
 import AdminLogin from '../features/admin/AdminLogin'
 import useAdminDashboard from '../features/admin/useAdminDashboard'
 import { clearToken, getToken, onAdminUnauthorized } from '../features/admin/adminApi'
@@ -67,15 +68,8 @@ const ADMIN_SECTIONS = [
     id: 'materials',
     label: 'Materials',
     icon: FolderOpen,
-    status: 'soon',
-    description: 'Keep slides, recordings and galleries discoverable after each session.',
-    planned: [
-      'Link presentation files per session',
-      'Link photo galleries per session',
-      'Spot sessions still missing materials',
-    ],
-    apiNote:
-      'Materials map to presentation_url and photos_url on sessions; the API has no separate materials endpoint.',
+    status: 'ready',
+    description: 'Attach presentation and photo gallery links to the sessions of the selected event.',
   },
   {
     id: 'announcements',
@@ -492,13 +486,24 @@ export default function Admin({ initialSection = 'dashboard' }) {
               onRefresh={dashboard.refresh}
               onNavigate={handleNavigate}
             />
+          ) : activeSectionId === 'materials' ? (
+            <MaterialsManager
+              key={dashboard.selectedEventId ?? 'none'}
+              event={dashboard.selectedEvent}
+              sessions={dashboard.sessions}
+              sessionsError={dashboard.failures.find((failure) => failure.resource === 'sessions')?.message ?? null}
+              isLoading={dashboard.isLoading}
+              isRefreshing={dashboard.isRefreshing}
+              onRefresh={dashboard.refresh}
+              onNavigate={handleNavigate}
+            />
           ) : (
             <ComingSoon section={activeSection} onNavigate={handleNavigate} />
           )}
 
           <p className="mt-8 border-t border-slate-200 pt-5 text-xs leading-relaxed text-slate-400">
-            SenseEvent admin · dashboard data is read live from the public event API. Events, rooms, speakers and
-            sessions can be managed here; additional management modules will arrive in future updates.
+            SenseEvent admin · dashboard data is read live from the public event API. Events, rooms, speakers,
+            sessions and materials can be managed here; additional management modules will arrive in future updates.
           </p>
         </main>
       </div>
