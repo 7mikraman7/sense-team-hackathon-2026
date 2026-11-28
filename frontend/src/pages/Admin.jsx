@@ -17,6 +17,7 @@ import {
 import AdminSidebar from '../features/admin/AdminSidebar'
 import AdminDashboard from '../features/admin/AdminDashboard'
 import EventManager from '../features/admin/EventManager'
+import RoomManager from '../features/admin/RoomManager'
 import AdminLogin from '../features/admin/AdminLogin'
 import useAdminDashboard from '../features/admin/useAdminDashboard'
 import { clearToken, getToken, onAdminUnauthorized } from '../features/admin/adminApi'
@@ -56,10 +57,8 @@ const ADMIN_SECTIONS = [
     id: 'rooms',
     label: 'Rooms',
     icon: DoorOpen,
-    status: 'soon',
+    status: 'ready',
     description: 'Catalogue rooms, buildings and floor locations used by the agenda.',
-    planned: ['Add rooms to the event', 'Track building and floor location', 'Review room usage across the day'],
-    apiNote: 'Will use /api/admin/rooms.',
   },
   {
     id: 'speakers',
@@ -467,13 +466,23 @@ export default function Admin({ initialSection = 'dashboard' }) {
               onSelectEvent={dashboard.selectEvent}
               onRefresh={dashboard.refresh}
             />
+          ) : activeSectionId === 'rooms' ? (
+            <RoomManager
+              event={dashboard.selectedEvent}
+              rooms={dashboard.rooms}
+              roomError={dashboard.failures.find((failure) => failure.resource === 'rooms')?.message ?? null}
+              isLoading={dashboard.isLoading}
+              isRefreshing={dashboard.isRefreshing}
+              onRefresh={dashboard.refresh}
+              onNavigate={handleNavigate}
+            />
           ) : (
             <ComingSoon section={activeSection} onNavigate={handleNavigate} />
           )}
 
           <p className="mt-8 border-t border-slate-200 pt-5 text-xs leading-relaxed text-slate-400">
-            SenseEvent admin · dashboard data is read live from the public event API for the selected event.
-            Creating and editing records arrives in a later milestone.
+            SenseEvent admin · dashboard data is read live from the public event API. Events and rooms can be managed
+            here; additional management modules will arrive in future updates.
           </p>
         </main>
       </div>

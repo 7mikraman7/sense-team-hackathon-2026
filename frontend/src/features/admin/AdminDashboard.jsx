@@ -502,7 +502,7 @@ export default function AdminDashboard({ event, eventDateLabel, dashboard, onNav
                         <span className="block text-sm font-medium text-slate-800">{module.label}</span>
                         <span className="block truncate text-xs text-slate-400">{module.description}</span>
                       </span>
-                      {module.id !== 'events' ? (
+                      {module.id !== 'events' && module.id !== 'rooms' ? (
                         <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                           Soon
                         </span>
@@ -604,7 +604,7 @@ export default function AdminDashboard({ event, eventDateLabel, dashboard, onNav
                 <EmptyState
                   icon={DoorOpen}
                   title="No rooms configured"
-                  description="Rooms added to this event through the admin API will be listed here."
+                  description="Rooms added to this event will be listed here."
                 />
               ) : (
                 <ul className="space-y-2">
