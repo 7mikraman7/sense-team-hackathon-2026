@@ -11,6 +11,7 @@ import { countdown, formatDateRange, formatTimeRange } from './services/datetime
 import { getSessionsNow } from './services/schedule.js'
 import { withNextUp } from './features/agenda/lib/sessions.js'
 import { useNow } from './features/agenda/hooks/useNow.js'
+import AssistantWidget from './features/assistant/AssistantWidget.jsx'
 import './App.css'
 
 const demoTime = import.meta.env.VITE_DEMO_TIME || undefined
@@ -273,6 +274,7 @@ export default function App() {
         )}
         <p className="hint"><Link to="/agenda">Open the full agenda →</Link></p>
       </section>
+      <AssistantWidget />
     </main>
   )
 }
