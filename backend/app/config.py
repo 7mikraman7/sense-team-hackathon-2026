@@ -11,6 +11,34 @@ logger = logging.getLogger("app.config")
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(os.getenv("ENV_FILE", BASE_DIR / ".env"))
 
+
+def _env_number(name: str, default, cast):
+    """Читає числову змінну середовища, не падаючи на порожньому значенні.
+
+    Railway (і панелі хостингів загалом) дозволяє завести змінну з порожнім
+    значенням. ``int("")`` і ``float("")`` кидають ValueError прямо під час
+    імпорту модуля, тому застосунок не стартує взагалі — у логах деплою це
+    виглядає як "Deployment failed" без жодного запиту. Порожнє або некоректне
+    значення трактуємо як «не задано» і беремо дефолт.
+    """
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    raw = raw.strip()
+    if not raw:
+        return default
+    try:
+        return cast(raw)
+    except (TypeError, ValueError):
+        logger.warning(
+            "Змінна %s має некоректне значення %r — використовую дефолт %r.",
+            name,
+            raw,
+            default,
+        )
+        return default
+
+
 # Environment
 ENV = os.getenv("ENV", "development").strip().lower()
 
@@ -54,12 +82,12 @@ ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "admin")
 JWT_SECRET = os.getenv("JWT_SECRET", "dev-only-secret-change-me-before-deploy-0123456789")
 # Обмеження спроб входу: після LOGIN_MAX_ATTEMPTS невдалих спроб з однієї IP за LOGIN_WINDOW_SECONDS -> 429
-LOGIN_MAX_ATTEMPTS = int(os.getenv("LOGIN_MAX_ATTEMPTS", "5"))
-LOGIN_WINDOW_SECONDS = int(os.getenv("LOGIN_WINDOW_SECONDS", "60"))
+LOGIN_MAX_ATTEMPTS = _env_number("LOGIN_MAX_ATTEMPTS", 5, int)
+LOGIN_WINDOW_SECONDS = _env_number("LOGIN_WINDOW_SECONDS", 60, int)
 # true лише якщо бекенд стоїть за reverse-proxy хостингу (тоді IP береться з X-Forwarded-For)
 TRUST_PROXY = os.getenv("TRUST_PROXY", "false").strip().lower() in ("1", "true", "yes")
 
-JWT_EXPIRE_SECONDS = int(os.getenv("JWT_EXPIRE_SECONDS", str(12 * 3600)))
+JWT_EXPIRE_SECONDS = _env_number("JWT_EXPIRE_SECONDS", 12 * 3600, int)
 
 # Initial data
 SEED_FILE = Path(
@@ -69,13 +97,13 @@ SEED_FILE = Path(
 # PERUN AI
 PERUN_API_KEY = os.getenv("PERUN_API_KEY")
 PERUN_BASE_URL = os.getenv("PERUN_BASE_URL", "").rstrip("/")
-PERUN_MODEL = os.getenv("PERUN_MODEL", "deepseek-v4.1-flash-1017").strip()
-PERUN_TIMEOUT_SECONDS = float(os.getenv("PERUN_TIMEOUT_SECONDS", "60"))
+PERUN_MODEL = os.getenv("PERUN_MODEL", "").strip() or "deepseek-v4.1-flash-1017"
+PERUN_TIMEOUT_SECONDS = _env_number("PERUN_TIMEOUT_SECONDS", 60.0, float)
 
 # AI rate limiting
-AI_MAX_REQUESTS = int(os.getenv("AI_MAX_REQUESTS", "10"))
-AI_WINDOW_SECONDS = int(os.getenv("AI_WINDOW_SECONDS", "60"))
-AI_HISTORY_MESSAGES = int(os.getenv("AI_HISTORY_MESSAGES", "10"))
+AI_MAX_REQUESTS = _env_number("AI_MAX_REQUESTS", 10, int)
+AI_WINDOW_SECONDS = _env_number("AI_WINDOW_SECONDS", 60, int)
+AI_HISTORY_MESSAGES = _env_number("AI_HISTORY_MESSAGES", 10, int)
 
 # Production security checks
 WEAK_PASSWORDS = {
