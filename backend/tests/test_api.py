@@ -233,6 +233,27 @@ def test_announcements(client, auth):
     assert client.get("/api/announcements").json()["count"] == 1
 
 
+def test_url_validation(client, auth):
+    base = {
+        "title": "T", "start_time": "2027-05-12T16:00:00+02:00", "end_time": "2027-05-12T17:00:00+02:00",
+        "room_id": 1, "speaker_id": None, "event_id": 1,
+    }
+    for bad in ("javascript:alert(1)", "data:text/html,<script>1</script>", "ftp://example.com/x",
+                "//example.com/x", "https://", "not a url", "https://example.com/" + "a" * 500):
+        r = client.post("/api/admin/sessions", json={**base, "presentation_url": bad}, headers=auth)
+        assert r.status_code == 422, bad
+        assert r.json()["error"]["code"] == "validation_error"
+        assert client.post("/api/admin/sessions", json={**base, "photos_url": bad}, headers=auth).status_code == 422
+        assert client.post("/api/admin/speakers", json={"name": "X", "photo_url": bad}, headers=auth).status_code == 422
+
+    r = client.post("/api/admin/sessions", json={**base, "presentation_url": "  https://example.com/s.pdf ", "photos_url": ""}, headers=auth)
+    assert r.status_code == 201
+    assert r.json()["data"]["presentation_url"] == "https://example.com/s.pdf"  # обрізані пробіли
+    assert r.json()["data"]["photos_url"] is None  # порожній рядок -> null
+    r = client.post("/api/admin/speakers", json={"name": "X", "photo_url": "http://example.com/p.jpg"}, headers=auth)
+    assert r.status_code == 201 and r.json()["data"]["photo_url"] == "http://example.com/p.jpg"
+
+
 def test_cors_for_vite(client):
     r = client.options(
         "/api/sessions",
