@@ -1,4 +1,5 @@
 
+"""Application configuration loaded from environment variables."""
 import logging
 import os
 from pathlib import Path
@@ -10,10 +11,14 @@ logger = logging.getLogger("app.config")
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(os.getenv("ENV_FILE", BASE_DIR / ".env"))
 
-# "development" or "production"
+# Environment
 ENV = os.getenv("ENV", "development").strip().lower()
 
-DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'app.db'}")
+# Database
+DATABASE_URL = os.getenv(
+    "DATABASE_URL",
+    f"sqlite:///{BASE_DIR / 'app.db'}",
+)
 
 # Дозволені origin-и для CORS. За замовчуванням — Vite dev-сервер.
 DEFAULT_CORS_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
@@ -44,6 +49,7 @@ if ENV == "production" and "CORS_ORIGINS" not in os.environ:
         "Задайте CORS_ORIGINS=https://<публічний-фронт>,... у змінних сервісу."
     )
 
+# Admin authentication
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "admin")
 JWT_SECRET = os.getenv("JWT_SECRET", "dev-only-secret-change-me-before-deploy-0123456789")
@@ -55,6 +61,7 @@ TRUST_PROXY = os.getenv("TRUST_PROXY", "false").strip().lower() in ("1", "true",
 
 JWT_EXPIRE_SECONDS = int(os.getenv("JWT_EXPIRE_SECONDS", str(12 * 3600)))
 
+# Initial data
 SEED_FILE = Path(
     os.getenv("SEED_FILE", str(BASE_DIR.parent / "data" / "techforward.json"))
 )
@@ -62,7 +69,13 @@ SEED_FILE = Path(
 # PERUN AI
 PERUN_API_KEY = os.getenv("PERUN_API_KEY")
 PERUN_BASE_URL = os.getenv("PERUN_BASE_URL", "").rstrip("/")
-PERUN_MODEL = os.getenv("PERUN_MODEL")
+PERUN_MODEL = os.getenv("PERUN_MODEL", "deepseek-v4.1-flash-1017").strip()
+PERUN_TIMEOUT_SECONDS = float(os.getenv("PERUN_TIMEOUT_SECONDS", "60"))
+
+# AI rate limiting
+AI_MAX_REQUESTS = int(os.getenv("AI_MAX_REQUESTS", "10"))
+AI_WINDOW_SECONDS = int(os.getenv("AI_WINDOW_SECONDS", "60"))
+AI_HISTORY_MESSAGES = int(os.getenv("AI_HISTORY_MESSAGES", "10"))
 
 # Production security checks
 WEAK_PASSWORDS = {
