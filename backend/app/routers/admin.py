@@ -1,6 +1,6 @@
 """Адмін-ендпоінти (потрібен JWT): вхід і CRUD для подій, сесій, залів, спікерів.
 Презентації та фото — це поля presentation_url / photos_url сесії (редагуються через PUT сесії)."""
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session as DbSession
 
@@ -67,7 +67,7 @@ def update_event(event_id: int, body: EventIn, db: DbSession = Depends(get_db)):
     return ok(event_out(e))
 
 
-@router.delete("/events/{event_id}")
+@router.delete("/events/{event_id}", status_code=204)
 def delete_event(event_id: int, db: DbSession = Depends(get_db)):
     e = db.get(models.Event, event_id)
     if not e:
@@ -79,7 +79,7 @@ def delete_event(event_id: int, db: DbSession = Depends(get_db)):
     )
     db.delete(e)
     db.commit()
-    return ok({"id": event_id, "deleted": True})
+    return Response(status_code=204)
 
 
 # ---------- rooms ----------
@@ -111,7 +111,7 @@ def update_room(room_id: int, body: RoomIn, db: DbSession = Depends(get_db)):
     return ok(room_out(r))
 
 
-@router.delete("/rooms/{room_id}")
+@router.delete("/rooms/{room_id}", status_code=204)
 def delete_room(room_id: int, db: DbSession = Depends(get_db)):
     r = db.get(models.Room, room_id)
     if not r:
@@ -119,7 +119,7 @@ def delete_room(room_id: int, db: DbSession = Depends(get_db)):
     _in_use("Room", _count(db, models.Session, models.Session.room_id, room_id))
     db.delete(r)
     db.commit()
-    return ok({"id": room_id, "deleted": True})
+    return Response(status_code=204)
 
 
 # ---------- speakers ----------
@@ -142,7 +142,7 @@ def update_speaker(speaker_id: int, body: SpeakerIn, db: DbSession = Depends(get
     return ok(speaker_out(s))
 
 
-@router.delete("/speakers/{speaker_id}")
+@router.delete("/speakers/{speaker_id}", status_code=204)
 def delete_speaker(speaker_id: int, db: DbSession = Depends(get_db)):
     s = db.get(models.Speaker, speaker_id)
     if not s:
@@ -150,7 +150,7 @@ def delete_speaker(speaker_id: int, db: DbSession = Depends(get_db)):
     _in_use("Speaker", _count(db, models.Session, models.Session.speaker_id, speaker_id))
     db.delete(s)
     db.commit()
-    return ok({"id": speaker_id, "deleted": True})
+    return Response(status_code=204)
 
 
 # ---------- sessions ----------
@@ -211,7 +211,7 @@ def update_session(session_id: int, body: SessionIn, db: DbSession = Depends(get
     return ok(session_out(s, ZoneCache(db)))
 
 
-@router.delete("/sessions/{session_id}")
+@router.delete("/sessions/{session_id}", status_code=204)
 def delete_session(session_id: int, db: DbSession = Depends(get_db)):
     s = db.get(models.Session, session_id)
     if not s:
@@ -219,4 +219,4 @@ def delete_session(session_id: int, db: DbSession = Depends(get_db)):
     db.execute(delete(models.Favorite).where(models.Favorite.session_id == session_id))
     db.delete(s)
     db.commit()
-    return ok({"id": session_id, "deleted": True})
+    return Response(status_code=204)

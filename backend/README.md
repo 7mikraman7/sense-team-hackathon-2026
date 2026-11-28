@@ -14,8 +14,8 @@ cp .env.example .env        # за потреби змініть ADMIN_PASSWORD 
 uvicorn app.main:app --reload --port 8000
 ```
 
-При першому старті створюється `app.db` і імпортуються дані з `seed/techforward.json`
-(лише якщо база порожня). Скинути базу й завантажити дані заново:
+При першому старті створюється `app.db` і імпортуються дані зі спільного файлу `data/techforward.json`
+у корені репозиторію (лише якщо база порожня). Скинути базу й завантажити дані заново:
 
 ```bash
 python -m app.seed --reset              # або: python -m app.seed --reset шлях/до/файлу.json
@@ -47,9 +47,9 @@ python -m app.seed --reset              # або: python -m app.seed --reset ш�
 | Метод і шлях | Опис |
 |---|---|
 | `GET /api/favorites?user_id=` | обрані сесії |
-| `POST /api/favorites` `{"user_id","session_id"}` | додати (повторне додавання не помилка) |
-| `DELETE /api/favorites/{session_id}?user_id=` | прибрати |
-| `GET /api/favorites/conflicts?user_id=` | пари обраних сесій, що перетинаються: `{"session_a": {...}, "session_b": {...}}`. Якщо одна закінчується рівно тоді, коли починається інша, це не конфлікт |
+| `POST /api/favorites` `{"user_id","session_id"}` | додати; повертає сесію, перше додавання 201, повторне 200 |
+| `DELETE /api/favorites/{session_id}?user_id=` | прибрати, 204 (ідемпотентно) |
+| `GET /api/favorites/conflicts?user_id=` | пари обраних сесій, що перетинаються: `{"session_a": {...}, "session_b": {...}}`, `session_a.id < session_b.id`. Якщо одна закінчується рівно тоді, коли починається інша, це не конфлікт |
 
 ## Адмін (JWT)
 
@@ -63,7 +63,7 @@ python -m app.seed --reset              # або: python -m app.seed --reset ш�
 | Зали | `POST /api/admin/rooms`, `PUT|DELETE /api/admin/rooms/{id}` |
 | Спікери | `POST /api/admin/speakers`, `PUT|DELETE /api/admin/speakers/{id}` |
 
-`POST` → 201, `PUT` приймає повний об'єкт, `DELETE` → `{"data": {"id": N, "deleted": true}}`.
+`POST` → 201, `PUT` приймає повний об'єкт, `DELETE` → 204 без тіла.
 Сервер перевіряє: `end_time` пізніше за `start_time`, існування зали/спікера/події, залу не можна
 призначити на дві сесії одночасно (`room_conflict`), а залу, спікера чи захід зі зв'язаними записами
 не можна видалити (`in_use`). Презентації та фото — поля сесії `presentation_url` і `photos_url`.

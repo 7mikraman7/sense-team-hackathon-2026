@@ -5,6 +5,9 @@ _tmp = tempfile.mkdtemp()
 os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
 os.environ["ADMIN_USERNAME"] = "admin"
 os.environ["ADMIN_PASSWORD"] = "secret"
+os.environ["SEED_FILE"] = os.path.join(
+    os.path.dirname(__file__), "fixtures", "techforward_sample.json"
+)
 os.environ["JWT_SECRET"] = "test-secret-test-secret-test-secret-0123456789"
 
 import pytest  # noqa: E402
@@ -34,43 +37,47 @@ def ids(resp):
 # ---------- публічне читання ----------
 def test_list_sessions_format(client):
     body = client.get("/api/sessions").json()
-    assert body["count"] == 4 and len(body["data"]) == 4
+    assert body["count"] == 9 and len(body["data"]) == 9
     first = body["data"][0]
     assert first["start_time"] == "2027-05-12T09:00:00+02:00"
-    assert set(first) >= {
+    assert set(first) == {
         "id", "title", "description", "start_time", "end_time",
         "room_id", "speaker_id", "event_id", "presentation_url", "photos_url",
     }
 
 
 def test_filters_combine(client):
-    assert ids(client.get("/api/sessions?event_id=1&room_id=2&date=2027-05-12")) == [2]
-    assert ids(client.get("/api/sessions?room_id=2")) == [2]
+    assert ids(client.get("/api/sessions?event_id=1&room_id=2&date=2027-05-12")) == [3, 5]
+    assert ids(client.get("/api/sessions?room_id=3")) == [4, 7]
     assert ids(client.get("/api/sessions?date=2027-05-13")) == []
     assert client.get("/api/sessions?date=bad").status_code == 422
 
 
 def test_now_before_id_and_parallel(client):
-    r = client.get("/api/sessions/now?at=2027-05-12T11:30:00%2B02:00")
+    r = client.get("/api/sessions/now?event_id=1&at=2027-05-12T10:15:00%2B02:00")
     assert r.status_code == 200
-    assert ids(r) == [2, 3]  # два паралельні брейкаути
-    # межа: end_time не входить
-    assert ids(client.get("/api/sessions/now?at=2027-05-12T11:00:00%2B02:00")) == [2, 3]
-    assert ids(client.get("/api/sessions/now?at=2027-05-12T12:00:00%2B02:00")) == [4]
+    assert ids(r) == [2, 3]  # два паралельні, різні зали
+    assert ids(client.get("/api/sessions/now?at=2027-05-12T10:45:00%2B02:00")) == [4]  # end не входить
+    assert ids(client.get("/api/sessions/now?at=2027-05-12T11:00:00%2B02:00")) == [4, 5]
+    assert ids(client.get("/api/sessions/now?at=2027-05-12T09:45:00%2B02:00")) == []  # перерва
     assert ids(client.get("/api/sessions/now?at=2027-05-12T08:59:59%2B02:00")) == []
-    # без offset = час події
+    # без offset = час події; інший offset порівнюється як момент часу
     assert ids(client.get("/api/sessions/now?at=2027-05-12T09:30:00")) == [1]
+    assert ids(client.get("/api/sessions/now?at=2027-05-12T08:15:00%2B00:00")) == [2, 3]
+    assert client.get("/api/sessions/now?at=garbage").status_code == 422
     # без at = реальний час (подія в майбутньому)
     assert client.get("/api/sessions/now").json() == {"data": [], "count": 0}
 
 
 def test_get_by_id_and_404(client):
-    assert client.get("/api/sessions/1").json()["data"]["title"].startswith("Opening")
+    assert client.get("/api/sessions/1").json()["data"]["title"] == "Opening Keynote"
     r = client.get("/api/sessions/999")
     assert r.status_code == 404
     assert r.json() == {"error": {"code": "not_found", "message": "Session not found"}}
-    assert client.get("/api/rooms/1").json()["data"]["name"] == "BCT1 Aurel"
-    assert client.get("/api/rooms?event_id=1").json()["count"] == 4
+    assert client.get("/api/rooms/1").json()["data"]["name"] == "Main Stage"
+    assert client.get("/api/rooms?event_id=1").json()["count"] == 3
+    assert client.get("/api/rooms?event_id=2").json()["count"] == 0
+    assert client.get("/api/speakers").json()["count"] == 5
     assert client.get("/api/speakers/2").status_code == 200
     assert client.get("/api/events/1").json()["data"]["timezone"] == "Europe/Prague"
 
@@ -78,23 +85,37 @@ def test_get_by_id_and_404(client):
 # ---------- обрані ----------
 def test_favorites_and_conflicts(client):
     u = "user-1"
-    for sid in (2, 3, 4):
-        assert client.post("/api/favorites", json={"user_id": u, "session_id": sid}).status_code == 201
-    client.post("/api/favorites", json={"user_id": u, "session_id": 2})  # дубль — без помилки
-    assert ids(client.get(f"/api/favorites?user_id={u}")) == [2, 3, 4]
+    r = client.post("/api/favorites", json={"user_id": u, "session_id": 4})
+    assert r.status_code == 201 and r.json()["data"]["id"] == 4  # повертає сесію
+    client.post("/api/favorites", json={"user_id": u, "session_id": 3})
+    client.post("/api/favorites", json={"user_id": u, "session_id": 2})
+    r = client.post("/api/favorites", json={"user_id": u, "session_id": 2})  # повтор
+    assert r.status_code == 200 and r.json()["data"]["id"] == 2
+
+    fav = client.get(f"/api/favorites?user_id={u}").json()
+    assert fav["count"] == 3 and [x["id"] for x in fav["data"]] == [2, 3, 4]
 
     conf = client.get(f"/api/favorites/conflicts?user_id={u}").json()
     assert conf["count"] == 1  # 4 починається рівно коли закінчуються 2 і 3 — не конфлікт
     assert conf["data"][0]["session_a"]["id"] == 2 and conf["data"][0]["session_b"]["id"] == 3
 
-    # інший користувач бачить своє
     assert client.get("/api/favorites?user_id=other").json()["count"] == 0
 
     r = client.delete(f"/api/favorites/3?user_id={u}")
-    assert r.json()["data"]["deleted"] is True
-    assert client.get(f"/api/favorites/conflicts?user_id={u}").json()["count"] == 0
-    assert client.delete(f"/api/favorites/3?user_id={u}").status_code == 404
+    assert r.status_code == 204 and r.content == b""
+    assert client.delete(f"/api/favorites/3?user_id={u}").status_code == 204  # ідемпотентно
+    assert client.get(f"/api/favorites/conflicts?user_id={u}").json() == {"data": [], "count": 0}
     assert client.post("/api/favorites", json={"user_id": u, "session_id": 99}).status_code == 404
+    assert client.get("/api/favorites").status_code == 422  # user_id обов'язковий
+
+
+def test_conflict_pairs_ordered_by_id(client):
+    u = "u2"
+    # 7 (13:00-14:15) і 8 (13:30-14:15) перетинаються; додаємо в зворотному порядку
+    for sid in (8, 7, 6):
+        client.post("/api/favorites", json={"user_id": u, "session_id": sid})
+    pairs = client.get(f"/api/favorites/conflicts?user_id={u}").json()["data"]
+    assert [(p["session_a"]["id"], p["session_b"]["id"]) for p in pairs] == [(7, 8)]
 
 
 # ---------- адмін ----------
@@ -104,13 +125,13 @@ def test_admin_auth(client, auth):
     assert client.post("/api/admin/rooms", json=body).status_code == 401
     assert client.post("/api/admin/rooms", json=body, headers={"Authorization": "Bearer junk"}).status_code == 401
     r = client.post("/api/admin/rooms", json=body, headers=auth)
-    assert r.status_code == 201 and r.json()["data"]["id"] > 4
+    assert r.status_code == 201 and r.json()["data"]["id"] > 3
 
 
 def test_admin_session_crud(client, auth):
     new = {
         "title": "Workshop", "description": "d",
-        "start_time": "2027-05-12T14:00:00+02:00", "end_time": "2027-05-12T15:00:00+02:00",
+        "start_time": "2027-05-12T16:00:00+02:00", "end_time": "2027-05-12T17:00:00+02:00",
         "room_id": 1, "speaker_id": 1, "event_id": 1,
         "presentation_url": "https://example.com/s.pdf", "photos_url": None,
     }
@@ -120,38 +141,41 @@ def test_admin_session_crud(client, auth):
     assert r.json()["data"]["presentation_url"] == "https://example.com/s.pdf"
 
     new["title"] = "Workshop v2"
-    new["start_time"] = "2027-05-12T14:00:00"  # без offset = час події
+    new["start_time"] = "2027-05-12T16:00:00"  # без offset = час події
     r = client.put(f"/api/admin/sessions/{sid}", json=new, headers=auth)
     assert r.status_code == 200
     assert r.json()["data"]["title"] == "Workshop v2"
-    assert r.json()["data"]["start_time"] == "2027-05-12T14:00:00+02:00"
+    assert r.json()["data"]["start_time"] == "2027-05-12T16:00:00+02:00"
 
     client.post("/api/favorites", json={"user_id": "u", "session_id": sid})
     r = client.delete(f"/api/admin/sessions/{sid}", headers=auth)
-    assert r.json()["data"] == {"id": sid, "deleted": True}
+    assert r.status_code == 204 and r.content == b""
     assert client.get(f"/api/sessions/{sid}").status_code == 404
     assert client.get("/api/favorites?user_id=u").json()["count"] == 0
 
 
 def test_admin_validation_and_conflicts(client, auth):
     base = {
-        "title": "T", "start_time": "2027-05-12T11:30:00+02:00",
-        "end_time": "2027-05-12T12:30:00+02:00",
+        "title": "T", "start_time": "2027-05-12T10:30:00+02:00",
+        "end_time": "2027-05-12T11:30:00+02:00",
         "room_id": 2, "speaker_id": None, "event_id": 1,
     }
-    r = client.post("/api/admin/sessions", json=base, headers=auth)
+    r = client.post("/api/admin/sessions", json=base, headers=auth)  # перетинає сесію 3 у залі 2
     assert r.status_code == 409 and r.json()["error"]["code"] == "room_conflict"
 
-    bad = {**base, "room_id": 1, "start_time": "2027-05-12T15:00:00+02:00", "end_time": "2027-05-12T14:00:00+02:00"}
+    bad = {**base, "room_id": 1, "start_time": "2027-05-12T18:00:00+02:00", "end_time": "2027-05-12T17:00:00+02:00"}
     r = client.post("/api/admin/sessions", json=bad, headers=auth)
     assert r.status_code == 422 and r.json()["error"]["code"] == "validation_error"
 
     assert client.post("/api/admin/sessions", json={**base, "room_id": 99}, headers=auth).status_code == 422
+    assert client.post("/api/admin/sessions", json={**base, "speaker_id": 99, "room_id": 1,
+                       "start_time": "2027-05-12T18:00:00+02:00", "end_time": "2027-05-12T19:00:00+02:00"}, headers=auth).status_code == 422
     assert client.post("/api/admin/sessions", json={"title": "x"}, headers=auth).status_code == 422
 
     # змінити сесію саму на себе не конфліктує
-    ok = {**base, "room_id": 2, "start_time": "2027-05-12T11:00:00+02:00", "end_time": "2027-05-12T11:45:00+02:00"}
-    assert client.put("/api/admin/sessions/2", json=ok, headers=auth).status_code == 200
+    ok = {**base, "start_time": "2027-05-12T10:00:00+02:00", "end_time": "2027-05-12T10:30:00+02:00"}
+    assert client.put("/api/admin/sessions/3", json=ok, headers=auth).status_code == 200
+    assert client.put("/api/admin/sessions/999", json=ok, headers=auth).status_code == 404
 
 
 def test_admin_in_use_and_event_crud(client, auth):
@@ -166,7 +190,7 @@ def test_admin_in_use_and_event_crud(client, auth):
     eid = r.json()["data"]["id"]
     assert client.put(f"/api/admin/events/{eid}", json={**ev, "name": "Next 2"}, headers=auth).json()["data"]["name"] == "Next 2"
     assert client.post("/api/admin/events", json={**ev, "timezone": "Mars/Base"}, headers=auth).status_code == 422
-    assert client.delete(f"/api/admin/events/{eid}", headers=auth).status_code == 200
+    assert client.delete(f"/api/admin/events/{eid}", headers=auth).status_code == 204
 
 
 def test_cors_for_vite(client):

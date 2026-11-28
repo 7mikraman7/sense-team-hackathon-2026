@@ -1,13 +1,8 @@
 """Імпорт початкових даних з JSON.
 
-Формат файлу:
-{
-  "event":    {"id": 1, "name": ..., "start_date": ..., "end_date": ..., "timezone": ..., "location": ...},
-  "rooms":    [{"id": 1, "name": ..., "location": ...}],           # event_id підставляється автоматично
-  "speakers": [{"id": 1, "name": ..., "bio": ..., "photo_url": ...}],
-  "sessions": [{"id": 1, "title": ..., "description": ..., "start_time": ISO8601, "end_time": ISO8601,
-                "room_id": 1, "speaker_id": 1|null, "presentation_url": ..., "photos_url": ...}]
-}
+Формат файлу (спільний data/techforward.json): чотири масиви верхнього рівня
+  "events", "rooms", "speakers", "sessions" з полями з docs/api.md.
+Також приймається {"event": {...}} замість "events"; event_id у залів і сесій за замовчуванням = перший захід.
 Запуск вручну (очистити БД і завантажити):  python -m app.seed --reset [шлях/до/файлу.json]
 """
 import json
@@ -26,26 +21,44 @@ from .serializers import get_zone, parse_dt
 logger = logging.getLogger("app.seed")
 
 
+def _event_list(data: dict) -> list[dict]:
+    """Підтримує {"events": [...]} (формат data/techforward.json) і {"event": {...}}."""
+    if "events" in data:
+        return data["events"]
+    if "event" in data:
+        return [data["event"]]
+    raise ValueError("Seed file must contain 'events' (list) or 'event' (object)")
+
+
 def load_file(db: DbSession, path: Path) -> None:
     data = json.loads(path.read_text(encoding="utf-8"))
-    ev = data["event"]
-    zone = get_zone(ev.get("timezone", "Europe/Prague"))
+    events = _event_list(data)
+    default_event_id = events[0].get("id", 1)
+    zones = {}
 
-    event = models.Event(
-        id=ev.get("id", 1),
-        name=ev["name"],
-        start_date=date.fromisoformat(ev["start_date"]),
-        end_date=date.fromisoformat(ev.get("end_date", ev["start_date"])),
-        timezone=ev.get("timezone", "Europe/Prague"),
-        location=ev.get("location"),
-    )
-    db.add(event)
+    for ev in events:
+        tz = ev.get("timezone", "Europe/Prague")
+        eid = ev.get("id", 1)
+        zones[eid] = get_zone(tz)
+        db.add(
+            models.Event(
+                id=eid,
+                name=ev["name"],
+                start_date=date.fromisoformat(ev["start_date"]),
+                end_date=date.fromisoformat(ev.get("end_date", ev["start_date"])),
+                timezone=tz,
+                location=ev.get("location"),
+            )
+        )
     db.flush()
 
     for r in data.get("rooms", []):
         db.add(
             models.Room(
-                id=r["id"], name=r["name"], location=r.get("location"), event_id=event.id
+                id=r["id"],
+                name=r["name"],
+                location=r.get("location"),
+                event_id=r.get("event_id", default_event_id),
             )
         )
     for s in data.get("speakers", []):
@@ -56,16 +69,17 @@ def load_file(db: DbSession, path: Path) -> None:
         )
     db.flush()
     for s in data.get("sessions", []):
+        eid = s.get("event_id", default_event_id)
         db.add(
             models.Session(
                 id=s["id"],
                 title=s["title"],
                 description=s.get("description"),
-                start_time=parse_dt(s["start_time"], zone, "start_time"),
-                end_time=parse_dt(s["end_time"], zone, "end_time"),
+                start_time=parse_dt(s["start_time"], zones[eid], "start_time"),
+                end_time=parse_dt(s["end_time"], zones[eid], "end_time"),
                 room_id=s["room_id"],
                 speaker_id=s.get("speaker_id"),
-                event_id=event.id,
+                event_id=eid,
                 presentation_url=s.get("presentation_url"),
                 photos_url=s.get("photos_url"),
             )
