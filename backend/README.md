@@ -1,0 +1,80 @@
+# Backend — Beyond the Agenda
+
+FastAPI + SQLAlchemy + SQLite (Python 3.12). Адреса для фронтенду: `http://localhost:8000`.
+Інтерактивна документація (Swagger): `http://localhost:8000/docs`.
+
+## Запуск
+
+```bash
+cd backend
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env        # за потреби змініть ADMIN_PASSWORD і JWT_SECRET
+uvicorn app.main:app --reload --port 8000
+```
+
+При першому старті створюється `app.db` і імпортуються дані з `seed/techforward.json`
+(лише якщо база порожня). Скинути базу й завантажити дані заново:
+
+```bash
+python -m app.seed --reset              # або: python -m app.seed --reset шлях/до/файлу.json
+```
+
+Тести: `python -m pytest -q`
+
+## Формат відповідей
+
+- Один запис: `{"data": {...}}`; список: `{"data": [...], "count": N}`
+- Помилка: `{"error": {"code": "...", "message": "..."}}`
+  (`unauthorized` 401, `not_found` 404, `validation_error` 422, `room_conflict` 409, `in_use` 409)
+- Час — ISO 8601 з offset у часовому поясі події, напр. `2027-05-12T09:00:00+02:00`.
+  У запитах час без offset вважається локальним часом події.
+
+## Публічні endpoints
+
+| Метод і шлях | Опис |
+|---|---|
+| `GET /api/events`, `/api/events/{id}` | заходи |
+| `GET /api/sessions?event_id=&room_id=&date=YYYY-MM-DD` | сесії, фільтри комбінуються |
+| `GET /api/sessions/now?event_id=&at=` | Happening Now: `start_time <= now < end_time`; `at` підміняє «зараз» для демо |
+| `GET /api/sessions/{id}` | одна сесія |
+| `GET /api/rooms?event_id=`, `/api/rooms/{id}` | зали |
+| `GET /api/speakers`, `/api/speakers/{id}` | спікери |
+
+## Обрані (анонімний `user_id` з localStorage)
+
+| Метод і шлях | Опис |
+|---|---|
+| `GET /api/favorites?user_id=` | обрані сесії |
+| `POST /api/favorites` `{"user_id","session_id"}` | додати (повторне додавання не помилка) |
+| `DELETE /api/favorites/{session_id}?user_id=` | прибрати |
+| `GET /api/favorites/conflicts?user_id=` | пари обраних сесій, що перетинаються: `{"session_a": {...}, "session_b": {...}}`. Якщо одна закінчується рівно тоді, коли починається інша, це не конфлікт |
+
+## Адмін (JWT)
+
+`POST /api/admin/login` `{"username","password"}` → `{"data": {"access_token", "token_type": "bearer", "expires_in"}}`.
+Далі в усіх запитах: `Authorization: Bearer <token>`.
+
+| Ресурс | Endpoints |
+|---|---|
+| Заходи | `POST /api/admin/events`, `PUT|DELETE /api/admin/events/{id}` |
+| Сесії | `POST /api/admin/sessions`, `PUT|DELETE /api/admin/sessions/{id}` |
+| Зали | `POST /api/admin/rooms`, `PUT|DELETE /api/admin/rooms/{id}` |
+| Спікери | `POST /api/admin/speakers`, `PUT|DELETE /api/admin/speakers/{id}` |
+
+`POST` → 201, `PUT` приймає повний об'єкт, `DELETE` → `{"data": {"id": N, "deleted": true}}`.
+Сервер перевіряє: `end_time` пізніше за `start_time`, існування зали/спікера/події, залу не можна
+призначити на дві сесії одночасно (`room_conflict`), а залу, спікера чи захід зі зв'язаними записами
+не можна видалити (`in_use`). Презентації та фото — поля сесії `presentation_url` і `photos_url`.
+
+## Змінні середовища
+
+`ADMIN_USERNAME`, `ADMIN_PASSWORD`, `JWT_SECRET` (**обов'язково змінити на деплої**),
+`DATABASE_URL`, `CORS_ORIGINS` (через кому), `SEED_FILE`.
+На хостингу файл бази має лежати на постійному диску, інакше зміни з адмінки зникнуть після перезапуску.
+
+## Ще не реалізовано
+
+Оголошення (announcements), завантаження файлів (лише посилання), кілька спікерів на сесію,
+переклади (uk/sk), міграції Alembic (схема створюється через `create_all`).

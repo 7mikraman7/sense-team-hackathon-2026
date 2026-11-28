@@ -1,0 +1,77 @@
+"""Обрані сесії для анонімного user_id (генерується на фронті, лежить у localStorage)."""
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import select
+from sqlalchemy.orm import Session as DbSession
+
+from .. import models
+from ..database import get_db
+from ..errors import not_found
+from ..schemas import FavoriteIn
+from ..serializers import ZoneCache, ok, ok_list, session_out
+
+router = APIRouter(prefix="/api/favorites")
+
+UserId = Query(min_length=1, max_length=100)
+
+
+def _favorite_sessions(db: DbSession, user_id: str) -> list[models.Session]:
+    q = (
+        select(models.Session)
+        .join(models.Favorite, models.Favorite.session_id == models.Session.id)
+        .where(models.Favorite.user_id == user_id)
+        .order_by(models.Session.start_time, models.Session.room_id, models.Session.id)
+    )
+    return list(db.scalars(q))
+
+
+@router.get("")
+def list_favorites(user_id: str = UserId, db: DbSession = Depends(get_db)):
+    zones = ZoneCache(db)
+    return ok_list([session_out(s, zones) for s in _favorite_sessions(db, user_id)])
+
+
+@router.post("", status_code=201)
+def add_favorite(body: FavoriteIn, db: DbSession = Depends(get_db)):
+    if not db.get(models.Session, body.session_id):
+        raise not_found("Session")
+    exists = db.scalar(
+        select(models.Favorite).where(
+            models.Favorite.user_id == body.user_id,
+            models.Favorite.session_id == body.session_id,
+        )
+    )
+    if not exists:  # повторне додавання — ідемпотентне
+        db.add(models.Favorite(user_id=body.user_id, session_id=body.session_id))
+        db.commit()
+    return ok({"user_id": body.user_id, "session_id": body.session_id})
+
+
+# /conflicts оголошено до /{session_id}, щоб шляхи не перетиналися
+@router.get("/conflicts")
+def favorite_conflicts(user_id: str = UserId, db: DbSession = Depends(get_db)):
+    """Пари обраних сесій, що перетинаються в часі.
+    Сесії, де одна закінчується рівно тоді, коли починається інша, — НЕ конфлікт."""
+    zones = ZoneCache(db)
+    sessions = _favorite_sessions(db, user_id)
+    pairs = []
+    for i, a in enumerate(sessions):
+        for b in sessions[i + 1 :]:
+            if a.start_time < b.end_time and b.start_time < a.end_time:
+                pairs.append(
+                    {"session_a": session_out(a, zones), "session_b": session_out(b, zones)}
+                )
+    return ok_list(pairs)
+
+
+@router.delete("/{session_id}")
+def remove_favorite(session_id: int, user_id: str = UserId, db: DbSession = Depends(get_db)):
+    fav = db.scalar(
+        select(models.Favorite).where(
+            models.Favorite.user_id == user_id, models.Favorite.session_id == session_id
+        )
+    )
+    if not fav:
+        raise not_found("Favorite")
+    db.delete(fav)
+    db.commit()
+    return ok({"user_id": user_id, "session_id": session_id, "deleted": True})
