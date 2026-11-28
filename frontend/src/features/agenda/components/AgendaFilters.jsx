@@ -1,4 +1,4 @@
-import { CalendarCheck, Search, X } from 'lucide-react'
+import { CalendarCheck, CalendarPlus, Search, X } from 'lucide-react'
 import { roomAccent } from '../lib/rooms.js'
 import styles from '../agenda.module.css'
 
@@ -8,6 +8,8 @@ export function AgendaFilters({
   allRooms,
   query,
   favoritesOnly,
+  calendarUrl,
+  calendarBusy = false,
   roomCounts,
   visibleCount,
   totalCount,
@@ -54,6 +56,18 @@ export function AgendaFilters({
           <CalendarCheck size={16} aria-hidden="true" />
           My agenda
         </button>
+        {calendarUrl && (
+          <a
+            className={`${styles.favToggle} ${calendarBusy ? styles.favToggleBusy : ''}`}
+            href={calendarUrl}
+            aria-disabled={calendarBusy || undefined}
+            tabIndex={calendarBusy ? -1 : undefined}
+            onClick={calendarBusy ? (event) => event.preventDefault() : undefined}
+          >
+            <CalendarPlus size={16} aria-hidden="true" />
+            Add to calendar
+          </a>
+        )}
       </div>
 
       <div className={styles.rooms} role="group" aria-label="Filter by room">

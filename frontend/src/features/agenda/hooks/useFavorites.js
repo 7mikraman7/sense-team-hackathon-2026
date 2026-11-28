@@ -8,6 +8,7 @@ import { addFavorite, getFavorites, removeFavorite } from '../../../services/fav
 export function useFavorites() {
   const [favoriteIds, setFavoriteIds] = useState(() => new Set())
   const [isLoading, setIsLoading] = useState(true)
+  const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState(null)
   // Дзеркало стану для рішень у toggle (не залежить від застарілих замикань).
   const idsRef = useRef(favoriteIds)
@@ -40,6 +41,7 @@ export function useFavorites() {
   const toggle = useCallback((sessionId) => {
     if (pendingRef.current.has(sessionId)) return
     pendingRef.current.add(sessionId)
+    setIsSaving(true)
 
     const wasFavorite = idsRef.current.has(sessionId)
     const apply = (favorite) => {
@@ -58,12 +60,15 @@ export function useFavorites() {
         apply(wasFavorite)
         setError(err)
       })
-      .finally(() => pendingRef.current.delete(sessionId))
+      .finally(() => {
+        pendingRef.current.delete(sessionId)
+        setIsSaving(pendingRef.current.size > 0)
+      })
   }, [commit])
 
   const isFavorite = useCallback((sessionId) => favoriteIds.has(sessionId), [favoriteIds])
 
-  return { favoriteIds, isFavorite, toggle, isLoading, error }
+  return { favoriteIds, isFavorite, toggle, isLoading, isSaving, error }
 }
 
 export default useFavorites
