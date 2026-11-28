@@ -16,6 +16,8 @@ import { withNextUp } from './features/agenda/lib/sessions.js'
 import { useNow } from './features/agenda/hooks/useNow.js'
 import AssistantWidget from './features/assistant/AssistantWidget.jsx'
 import ConferenceCountdown from './features/countdown/ConferenceCountdown.jsx'
+import ShareEventButton from './features/sharing/ShareEventButton.jsx'
+import shareStyles from './features/sharing/sharing.module.css'
 import LanguageSelect from './i18n/LanguageSelect.jsx'
 import { useLanguage } from './i18n/language.js'
 import './App.css'
@@ -189,7 +191,10 @@ export default function App() {
           {(eventDate || event?.location) && (
             <p className="event-meta">{[eventDate, event.location].filter(Boolean).join(' · ')}</p>
           )}
-          <Link className="action" to="/agenda">{labels.viewAgenda} <ArrowDown size={17} /></Link>
+          <div className={shareStyles.heroActions}>
+            <Link className="action" to="/agenda">{labels.viewAgenda} <ArrowDown size={17} /></Link>
+            <ShareEventButton event={event} eventDateLabel={eventDate} />
+          </div>
           <ConferenceCountdown
             event={event}
             sessions={sessions}

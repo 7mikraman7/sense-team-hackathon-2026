@@ -1,0 +1,417 @@
+/* Публічне вікно «Поділитися конференцією».
+   Кольори — лише через спільні змінні --tf-* із index.css, тому світла й
+   темна теми працюють без окремих правил. */
+
+/* Спільні метрики обох кнопок hero: однакова висота, падінги, радіус і
+   типографіка, тому центри збігаються без ручних піксельних зсувів.
+   .action — глобальний клас із App.css, тому :global(). */
+.trigger,
+.heroActions :global(.action) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 12px 20px;
+  /* Рамка однакової ширини в обох кнопок — інакше різна висота контенту. */
+  border: 1px solid transparent;
+  border-radius: 30px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.25;
+  text-decoration: none;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.trigger svg,
+.heroActions :global(.action) svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+
+/* Кнопка в hero: поруч із наявним .action (біла пілюля «View agenda»). */
+.trigger {
+  width: fit-content;
+  border-color: rgb(255 255 255 / 45%);
+  background: rgb(255 255 255 / 8%);
+  color: #fff;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.trigger:hover {
+  background: rgb(255 255 255 / 16%);
+  border-color: #e20074;
+}
+
+.trigger:focus-visible {
+  outline: 3px solid #ff5cae;
+  outline-offset: 3px;
+}
+
+/* Група кнопок у hero: перенос замість горизонтального скролу. */
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  /* stretch: якщо один переклад переноситься на два рядки, обидві кнопки в
+     рядку лишаються однакової висоти. Сам вміст центрується всередині. */
+  align-items: stretch;
+  gap: 12px 14px;
+  margin-top: 28px;
+}
+
+/* Самі кнопки не мають власних зовнішніх відступів: відступ задає лише
+   контейнер, тому центри кнопок збігаються без піксельних компенсацій. */
+.heroActions > .trigger,
+.heroActions > :global(.action) {
+  margin: 0;
+  max-width: 100%;
+}
+
+/* Дуже вузький екран: обидві кнопки — на всю ширину, стовпчиком.
+   grid + 1fr-рядки тримає однакову висоту навіть коли один довгий переклад
+   переноситься на два рядки (flex-wrap так не вміє: кожен рядок окремо). */
+@media (max-width: 360px) {
+  .heroActions {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-auto-rows: 1fr;
+    gap: 10px;
+  }
+
+  .heroActions > .trigger,
+  .heroActions > :global(.action) {
+    width: 100%;
+    /* Менші горизонтальні відступи, щоб довгі переклади вміщалися в рядок. */
+    padding-inline: 14px;
+    gap: 8px;
+  }
+}
+
+/* ── Вікно ───────────────────────────────────────────────────────────── */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  /* Вище за AI-асистента (40) і за вікно деталей сесії (50). */
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: clamp(12px, 3vw, 24px);
+  background: var(--tf-scrim);
+  backdrop-filter: blur(2px);
+  /* Коротка поява; prefers-reduced-motion вимикає її нижче. */
+  animation: fade 140ms ease-out;
+}
+
+.dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  /* Не виходимо за екран, навіть якщо він низький (ландшафтний телефон). */
+  max-height: min(calc(100dvh - 24px), 760px);
+  overflow: hidden auto;
+  padding: clamp(20px, 4vw, 28px);
+  border: 1px solid var(--tf-border);
+  border-radius: 18px;
+  background: var(--tf-surface);
+  color: var(--tf-text);
+  box-shadow: var(--tf-shadow-dialog);
+  animation: rise 160ms ease-out;
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .dialog {
+    animation: none;
+  }
+
+  .trigger {
+    transition: none;
+  }
+}
+
+.close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--tf-muted);
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.close:hover {
+  background: var(--tf-hover);
+  color: var(--tf-strong);
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--tf-accent-text);
+}
+
+.title {
+  margin: 8px 0 0;
+  /* Місце під кнопку закриття, щоб довгий переклад не заходив під неї. */
+  padding-right: 40px;
+  font-size: clamp(22px, 3.4vw, 28px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.description {
+  margin: 8px 0 0;
+  padding-right: 40px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--tf-text-2);
+  overflow-wrap: anywhere;
+}
+
+.eventName {
+  margin: 18px 0 0;
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.eventDate {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--tf-muted);
+}
+
+.eventDate span {
+  font-weight: 650;
+  color: var(--tf-text-3);
+}
+
+/* QR: біла рамка навколо коду — «тиха зона» лишається читабельною в темній темі. */
+.qrRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.qrFrame {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 176px;
+  height: 176px;
+  padding: 10px;
+  border-radius: 14px;
+  /* Навмисно білий, не --tf-surface: QR завжди чорний на білому. */
+  background: #fff;
+  border: 1px solid var(--tf-border-soft);
+}
+
+.qrImage {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.qrPlaceholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 8px;
+  border-radius: 10px;
+  background: #f5f6fa;
+  color: #585461;
+  font-size: 11.5px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.qrPlaceholder svg {
+  color: #a90057;
+}
+
+.qrSide {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.urlLabel {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--tf-muted-2);
+}
+
+.url {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--tf-border);
+  border-radius: 10px;
+  background: var(--tf-surface-4);
+  color: var(--tf-text-2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  /* Довга адреса переноситься, а не розтягує вікно. */
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.scanHint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--tf-muted);
+}
+
+.scanHint svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--tf-border);
+  background: var(--tf-surface);
+  color: var(--tf-strong);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  /* Довгі переклади переносяться, а не обрізаються. */
+  max-width: 100%;
+  text-align: center;
+  overflow-wrap: anywhere;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--tf-hover);
+  border-color: var(--tf-accent-border);
+  color: var(--tf-accent-text);
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.button svg {
+  flex: none;
+}
+
+/* Основна дія — магента #E20074 з білим текстом (контраст 4.9:1). */
+.primary {
+  background: #e20074;
+  border-color: #e20074;
+  color: #fff;
+}
+
+.primary:hover:not(:disabled) {
+  background: #c40064;
+  border-color: #c40064;
+  color: #fff;
+}
+
+.feedback {
+  min-height: 20px;
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.feedbackSuccess {
+  color: var(--tf-accent-text);
+}
+
+.feedbackError {
+  color: var(--tf-danger-text);
+}
+
+.feedbackMuted {
+  color: var(--tf-muted);
+}
+
+.spin {
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .qrRow {
+    gap: 14px;
+  }
+
+  .qrFrame {
+    width: 148px;
+    height: 148px;
+  }
+
+  .button {
+    /* На вузькому екрані кнопки стають на всю ширину — жодного обрізання. */
+    flex: 1 1 100%;
+  }
+}
