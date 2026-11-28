@@ -6,8 +6,10 @@ import { useFavorites } from './features/agenda/hooks/useFavorites.js'
 import { findConflicts } from './features/agenda/lib/conflicts.js'
 import { useSchedule } from './hooks/useSchedule.js'
 import { EVENT_ID, request, unwrapList } from './services/api.js'
-import { formatDateRange, formatTimeRange } from './services/datetime.js'
+import { countdown, formatDateRange, formatTimeRange } from './services/datetime.js'
 import { getSessionsNow } from './services/schedule.js'
+import { withNextUp } from './features/agenda/lib/sessions.js'
+import { useNow } from './features/agenda/hooks/useNow.js'
 import './App.css'
 
 const demoTime = import.meta.env.VITE_DEMO_TIME || undefined
@@ -95,6 +97,29 @@ function SessionRow({ session, schedule, children }) {
   )
 }
 
+/** Найближча наступна сесія: зал, час і скільки лишилося до початку. */
+function NextUpRow({ session, schedule, now }) {
+  const room = schedule?.roomsById.get(session.room_id)?.name
+  const speaker = schedule?.speakersById.get(session.speaker_id)?.name
+  const timezone = schedule?.timezone || 'UTC'
+  const remaining = countdown(session.start_time, now)
+
+  return (
+    <li className="upnext">
+      <span className="time">
+        <span className="tag">Up next</span>
+        {formatTimeRange(session.start_time, session.end_time, timezone)}
+      </span>
+      <div className="detail">
+        <h3>{session.title}</h3>
+        {room && <span className="room"><MapPin size={15} aria-hidden="true" /> {room}</span>}
+        {speaker && <p className="room">{speaker}</p>}
+      </div>
+      {remaining && <strong className="countdown">{remaining}</strong>}
+    </li>
+  )
+}
+
 export default function App() {
   const { schedule, error, isLoading, refresh } = useSchedule()
   const live = useHomeFeed(loadLiveSessions, demoTime ? undefined : 60000)
@@ -103,6 +128,7 @@ export default function App() {
   // інакше «Мій день» на головній і на /agenda показував різні набори.
   const { favoriteIds, toggle, error: favoriteError } = useFavorites()
   const [personal, setPersonal] = useState(false)
+  const now = useNow()
 
   const event = schedule?.event
   const eventName = event?.name || 'TECH FORWARD'
@@ -117,6 +143,16 @@ export default function App() {
   const conflictPairs = useMemo(() => findConflicts(favoriteSessions), [favoriteSessions])
   const timezone = schedule?.timezone || 'UTC'
   const visibleSessions = personal ? favoriteSessions : sessions
+
+  // "Happening Now" = те, що триває зараз (з сервера) + найближча наступна.
+  // У демо-режимі "зараз" беремо з VITE_DEMO_TIME, інакше відлік і вибір
+  // наступної сесії рахувалися б від реальної дати, а не від часу демо.
+  const nextUp = useMemo(() => {
+    const moment = demoTime ? new Date(demoTime) : now
+    const liveIds = new Set(live.items.map(session => session.id))
+    const { next } = withNextUp(sessions, moment)
+    return next && !liveIds.has(next.id) ? next : null
+  }, [live.items, sessions, now])
 
   return (
     <main className="event">
@@ -144,10 +180,25 @@ export default function App() {
       <section className="schedule" aria-labelledby="home-live-title">
         <div className="heading"><h2 id="home-live-title">Happening Now</h2></div>
         {demoTime && <p className="hint">Demo time: {demoTime}</p>}
-        <SectionStatus {...live} empty={!live.items.length} label="live sessions" emptyMessage="No sessions are happening right now." />
-        {live.items.length > 0 && (
-          <ul aria-busy={isLoading}>
+        <SectionStatus
+          isLoading={live.isLoading}
+          error={live.error}
+          empty={!live.items.length && !nextUp}
+          label="live sessions"
+          emptyMessage="No sessions are happening right now."
+          retry={live.retry}
+        />
+        {(live.items.length > 0 || nextUp) && (
+          <ul aria-busy={isLoading || live.isLoading}>
             {live.items.map(session => <SessionRow key={session.id} session={session} schedule={schedule} />)}
+            {nextUp && (
+              <NextUpRow
+                key={`next-${nextUp.id}`}
+                session={nextUp}
+                schedule={schedule}
+                now={demoTime ? new Date(demoTime) : now}
+              />
+            )}
           </ul>
         )}
       </section>
