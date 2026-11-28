@@ -18,8 +18,9 @@ export function ConflictBanner({ pairs, timezone }) {
         <ul className={styles.clashText} style={{ paddingLeft: 18, margin: 0 }}>
           {pairs.map(({ session_a: a, session_b: b }) => (
             <li key={`${a.id}-${b.id}`}>
-              <strong>{a.title}</strong> and <strong>{b.title}</strong> — both{' '}
-              {formatTimeRange(a.start_time, a.end_time, timezone)}
+              <strong>{a.title}</strong> ({formatTimeRange(a.start_time, a.end_time, timezone)})
+              {' '}overlaps <strong>{b.title}</strong> (
+              {formatTimeRange(b.start_time, b.end_time, timezone)})
             </li>
           ))}
         </ul>

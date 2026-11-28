@@ -36,3 +36,20 @@ export function liveOrNext(sessions, now = new Date()) {
   const next = getNextSlot(sessions, now)
   return { mode: next ? 'next' : 'none', sessions: next ? [next] : [] }
 }
+
+/**
+ * Те, що зараз відбувається, разом із найближчою наступною сесією.
+ * На відміну від liveOrNext, не приховує "далі", коли є "зараз":
+ * відвідувач бачить і поточний доклад, і куди йти після нього.
+ */
+export function withNextUp(sessions, now = new Date()) {
+  const live = sessions.filter((session) => isLive(session, now))
+  const liveIds = new Set(live.map((session) => session.id))
+  // Наступна — перша, що ще не почалася. Сесію, яка вже триває, не повторюємо.
+  const next = sessions.find((session) => {
+    if (liveIds.has(session.id)) return false
+    const start = parseDate(session.start_time)
+    return start && start > now
+  })
+  return { live, next: next || null }
+}
