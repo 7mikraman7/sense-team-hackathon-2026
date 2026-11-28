@@ -9,7 +9,14 @@
  * Contract: docs/api.md and backend/README.md.
  */
 
-const FALLBACK_API_URL = 'http://localhost:8000'
+import { API_BASE_URL } from '../../services/api.js'
+
+/**
+ * Resolved API origin, e.g. `http://localhost:8000`. Re-exported from the shared
+ * service so the admin console and the public app read one base URL
+ * (`VITE_API_BASE_URL`) instead of two competing variables.
+ */
+export { API_BASE_URL }
 
 /** sessionStorage key for the admin JWT. Session-scoped on purpose: closing the tab signs out. */
 export const ADMIN_TOKEN_STORAGE_KEY = 'senseevent.admin.token'
@@ -71,19 +78,6 @@ export class ApiError extends Error {
     return this.status === 401 || this.code === 'unauthorized'
   }
 }
-
-function normalizeBaseUrl(value) {
-  const trimmed = typeof value === 'string' ? value.trim().replace(/\/+$/, '') : ''
-  return trimmed || FALLBACK_API_URL
-}
-
-const configuredBaseUrl =
-  typeof import.meta.env !== 'undefined' && typeof import.meta.env.VITE_API_URL === 'string'
-    ? import.meta.env.VITE_API_URL
-    : ''
-
-/** Resolved API origin, e.g. `http://localhost:8000`. */
-export const API_BASE_URL = normalizeBaseUrl(configuredBaseUrl)
 
 function getSessionStorage() {
   try {

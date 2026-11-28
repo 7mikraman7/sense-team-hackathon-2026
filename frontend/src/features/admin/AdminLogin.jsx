@@ -30,6 +30,9 @@ function describeLoginError(error) {
   const code = typeof error?.code === 'string' ? error.code : ''
   const status = Number.isFinite(error?.status) ? error.status : 0
 
+  if (status === 429) {
+    return 'Too many login attempts. Please try again later.'
+  }
   if (status === 401 || code === 'unauthorized') {
     return 'Incorrect username or password. Check your details and try again.'
   }

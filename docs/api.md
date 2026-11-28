@@ -186,8 +186,11 @@ id це цілі числа. Сесія має одного спікера. Де
 | `POST /api/favorites` `{"user_id": "...", "session_id": 2}` | повертає збережену Session в `data`; перше додавання 201, повторне 200 (дубля не створює); неіснуюча сесія 404 |
 | `DELETE /api/favorites/{session_id}?user_id=` | 204, ідемпотентно (навіть якщо вже немає) |
 | `GET /api/favorites/conflicts?user_id=` | пари обраних сесій, що перетинаються |
+| `GET /api/favorites/export.ics?user_id=` | обрані сесії як календарний файл `.ics` (не JSON), див. нижче |
 
 Конфлікти: сесії перетинаються, якщо `a.start_time < b.end_time && b.start_time < a.end_time` (порівняння як моментів часу). Сесія, що починається рівно тоді, коли інша закінчується, сумісна. Кожна пара один раз, `session_a.id < session_b.id`, пари впорядковані за (`id_a`, `id_b`). Фронтенд може застосувати те саме правило локально.
+
+Експорт у календар: `GET /api/favorites/export.ics?user_id=...` віддає файл `text/calendar` із заголовком `Content-Disposition: attachment; filename="my-agenda.ics"`. Одна обрана сесія = одна подія (`VEVENT`): назва, час початку і кінця в UTC (календар сам показує в поясі користувача), кімната в `LOCATION`, спікер, опис і посилання на презентацію в `DESCRIPTION`. Фронтенду достатньо посилання `<a href="{API}/api/favorites/export.ics?user_id=...">` (браузер завантажить файл, Google/Apple Calendar і Outlook відкривають його напряму). Немає обраних: 200 і порожній календар. Немає `user_id`: 422 у звичайному форматі помилок.
 
 Демо: обрати сесії 2, 3 і 4. `GET /api/favorites` повертає 3 сесії, `conflicts` одну пару (2 і 3):
 ```json
@@ -259,7 +262,7 @@ id це цілі числа. Сесія має одного спікера. Де
       "title": "Lunch moved",
       "message": "Lunch starts at 12:15 in the Main Stage foyer.",
       "priority": "important",
-      "created_at": "2026-11-28T15:18:14+01:00"
+      "created_at": "2026-11-28T19:14:11+01:00"
     }
   ],
   "count": 1
@@ -357,7 +360,7 @@ Endpoints з префіксом `/api/admin/`, окрім входу, потре
     "title": "Lunch moved",
     "message": "Lunch starts at 12:15 in the Main Stage foyer.",
     "priority": "important",
-    "created_at": "2026-11-28T15:18:14+01:00"
+    "created_at": "2026-11-28T19:14:11+01:00"
   }
 }
 ```
@@ -398,6 +401,20 @@ Endpoints з префіксом `/api/admin/`, окрім входу, потре
   }
 }
 ```
+
+## AI-асистент (PERUN)
+
+`POST /api/ai/chat`, без авторизації. Тіло: `{"message": "..."}`, від 1 до 4000 символів. Відповідь:
+```json
+{"data": {"reply": "..."}}
+```
+Помилки:
+- 422 `validation_error`: порожнє або завелике повідомлення.
+- 429 `too_many_requests`: ліміт (за замовчуванням 10 запитів за 60 секунд з однієї IP), заголовок `Retry-After`.
+- 502 `ai_upstream_error`: PERUN відмовив або недоступний.
+- 503 `ai_unavailable`: на сервері не задано `PERUN_API_KEY`, `PERUN_BASE_URL` або `PERUN_MODEL`.
+
+Ключ PERUN ніколи не повертається у відповідях.
 
 ## Ще не реалізовано
 Завантаження файлів (лише посилання), кілька спікерів на сесію, переклади (uk/sk).
