@@ -10,9 +10,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 8px 16px;
   flex-wrap: wrap;
-  height: 76px;
+  min-height: 76px;
+  padding-block: 12px;
 }
 
 .brand {
@@ -26,13 +27,8 @@
   text-decoration: none;
 }
 
-.brandMark {
-  background: #e20074;
-  color: #fff;
-  padding: 3px;
-  width: 27px;
-  height: 27px;
-  border-radius: 6px;
+.brand svg {
+  flex: none;
 }
 
 .headerActions {
@@ -44,14 +40,37 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--tf-muted);
-  font-size: 14px;
+  margin-bottom: 22px;
+  padding: 6px 12px 6px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-size: 13.5px;
   font-weight: 600;
   text-decoration: none;
+  transition: background 0.15s ease;
 }
 
 .backLink:hover {
-  color: var(--tf-strong);
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.backLink svg {
+  transition: transform 0.18s ease;
+}
+
+.backLink:hover svg {
+  transform: translateX(-3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backLink svg {
+    transition: none;
+  }
+
+  .backLink:hover svg {
+    transform: none;
+  }
 }
 
 .hero {
@@ -427,7 +446,6 @@
   align-items: start;
   padding: 18px;
   border: 1px solid var(--tf-border);
-  border-left: 4px solid var(--accent, #e20074);
   border-radius: 14px;
   background: var(--tf-surface);
 }
@@ -766,6 +784,7 @@
 }
 
 .dialogMetaLabel {
+  display: inline-block;
   color: var(--tf-muted-2);
   min-width: 78px;
 }
@@ -835,6 +854,9 @@
 }
 
 .dialogSpeakerName {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 15px;
   font-weight: 700;
   margin: 0;
@@ -901,7 +923,11 @@
 
 @media (max-width: 720px) {
   .header {
-    height: 62px;
+    min-height: 62px;
+  }
+
+  .headerActions {
+    gap: 8px;
   }
 
   .nowItem {
@@ -921,9 +947,10 @@
   box-shadow: 0 0 0 1px var(--tf-hero-ring);
 }
 
-/* Кольори залів (фіолетовий, синій, бордо) занадто темні на темних картках: підсвітлюємо. */
-:global(:root[data-theme='dark']) .card {
-  border-left-color: color-mix(in srgb, var(--accent, #e20074) 45%, #fff);
+/* Колір залу позначає лише крапка біля назви (як у фільтрах), без суцільної смуги на кожній картці. */
+.cardRoom .roomDots {
+  width: 9px;
+  height: 9px;
 }
 
 :global(:root[data-theme='dark']) .dialogEyebrow {
@@ -932,4 +959,10 @@
 
 :global(:root[data-theme='dark']) .roomDots {
   filter: brightness(1.6);
+}
+
+@media (min-width: 381px) and (max-width: 600px) {
+  .header {
+    flex-wrap: nowrap;
+  }
 }
