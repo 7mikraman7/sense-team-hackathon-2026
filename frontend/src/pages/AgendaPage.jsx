@@ -1,7 +1,8 @@
 import { usePublicCopy } from '../i18n/language.js'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, ArrowUpRight, CalendarDays, MapPin, RefreshCw, SearchX, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, CalendarDays, MapPin, RefreshCw, SearchX, TriangleAlert } from 'lucide-react'
+import BrandMark from '../components/BrandMark.jsx'
 import { useSchedule } from '../hooks/useSchedule.js'
 import { formatDateRange, isLive } from '../services/datetime.js'
 import { favoritesExportUrl } from '../services/favorites.js'
@@ -21,6 +22,7 @@ import { conflictSessionIds, conflictsFor, findConflicts } from '../features/age
 import { liveOrNext } from '../features/agenda/lib/sessions.js'
 import LanguageSelect from '../i18n/LanguageSelect.jsx'
 import { useLanguage } from '../i18n/language.js'
+import { formatCount } from '../i18n/counts.js'
 import styles from '../features/agenda/agenda.module.css'
 
 const EMPTY = []
@@ -49,7 +51,7 @@ function ErrorBanner({ error, onRetry }) {
           <p className={styles.bannerText}>
             {offline
               ? copy("The API at the configured address is not responding. Check that the backend is running and try again.")
-              : error?.message || copy("Unexpected error.")}
+              : copy(error?.message) || copy("Unexpected error.")}
           </p>
         </div>
       </div>
@@ -62,7 +64,7 @@ function ErrorBanner({ error, onRetry }) {
 
 export default function AgendaPage() {
   const copy = usePublicCopy()
-  const { labels } = useLanguage()
+  const { labels, language } = useLanguage()
   const { schedule, error, isLoading, refresh } = useSchedule()
   const { sessions: nowFromServer } = useHappeningNow()
   const { favoriteIds, isFavorite, toggle, isSaving: isSavingFavorites, error: favoriteError } = useFavorites()
@@ -118,6 +120,12 @@ export default function AgendaPage() {
     return () => window.removeEventListener('keydown', onKey)
   }, [selectedSession])
 
+  useEffect(() => {
+    const previous = document.title
+    document.title = `${labels.agenda} · Tech Forward`
+    return () => { document.title = previous }
+  }, [labels.agenda])
+
   const eventTitle = event?.name || 'TECH FORWARD'
   const dateLabel = event ? formatDateRange(event.start_date, event.end_date, timezone) : ''
 
@@ -125,10 +133,7 @@ export default function AgendaPage() {
     <div className={styles.page}>
       <header className={styles.header}>
         <Link to="/" className={styles.brand}>
-          <ArrowUpRight className={styles.brandMark} aria-hidden="true" /> Tech Forward
-        </Link>
-        <Link to="/" className={styles.backLink}>
-          <ArrowLeft size={15} aria-hidden="true" /> {labels.backHome}
+          <BrandMark size={28} /> Tech Forward
         </Link>
         <div className={styles.headerActions}>
           <LanguageSelect />
@@ -137,7 +142,10 @@ export default function AgendaPage() {
       </header>
 
       <section className={styles.hero}>
-        <p className={styles.eyebrow}>{eventTitle} agenda</p>
+        <Link to="/" className={styles.backLink}>
+          <ArrowLeft size={15} aria-hidden="true" /> {labels.backHome}
+        </Link>
+        <p className={styles.eyebrow}>{eventTitle} {labels.agenda}</p>
         <h1 className={styles.title}>{labels.agenda}</h1>
         <p className={styles.subtitle}>
           {copy("Browse every session, filter by room, search by speaker or topic, and save the talks you want to attend.")}
@@ -150,13 +158,13 @@ export default function AgendaPage() {
           )}
           {event?.location && (
             <span>
-              <MapPin size={15} aria-hidden="true" /> {event.location}
+              <MapPin size={15} aria-hidden="true" /> {copy(event.location)}
             </span>
           )}
           {schedule && (
             <span>
-              <CalendarDays size={15} aria-hidden="true" /> {schedule.sessionCount} sessions ·{' '}
-              {rooms.length} rooms
+              <CalendarDays size={15} aria-hidden="true" /> {formatCount('sessions', schedule.sessionCount, language)} ·{' '}
+              {formatCount('rooms', rooms.length, language)}
             </span>
           )}
         </div>
@@ -169,7 +177,7 @@ export default function AgendaPage() {
             <TriangleAlert size={19} aria-hidden="true" />
             <div>
               <p className={styles.bannerTitle}>{copy("Your saved sessions could not be updated")}</p>
-              <p className={styles.bannerText}>{favoriteError.message}</p>
+              <p className={styles.bannerText}>{copy(favoriteError.message)}</p>
             </div>
           </div>
         </div>

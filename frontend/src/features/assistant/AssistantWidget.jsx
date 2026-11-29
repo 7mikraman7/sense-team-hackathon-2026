@@ -34,9 +34,9 @@ function ErrorNote({ error, onRetry }) {
   return (
     <div className={styles.error} role="alert">
       <p className={styles.errorTitle}>
-        <TriangleAlert size={15} aria-hidden="true" /> {title}
+        <TriangleAlert size={15} aria-hidden="true" /> {copy(title)}
       </p>
-      <p className={styles.errorText}>{message}</p>
+      <p className={styles.errorText}>{copy(message)}</p>
       {canRetry && (
         <button type="button" className={styles.errorAction} onClick={onRetry}>
           <RefreshCw size={13} aria-hidden="true" /> {copy("Try again")}
@@ -131,7 +131,7 @@ export function AssistantWidget() {
           <span className={styles.launcherIcon} aria-hidden="true">
             <Sparkles size={13} />
           </span>
-          Ask the AI assistant
+          {copy("Ask the AI assistant")}
         </button>
       </div>
     )
@@ -164,7 +164,7 @@ export function AssistantWidget() {
               className={styles.iconButton}
               onClick={reset}
               aria-label={copy("Start a new conversation")}
-              title="New conversation"
+              title={copy("New conversation")}
               disabled={messages.length === 0 && !error}
             >
               <RotateCcw size={15} aria-hidden="true" />
@@ -251,7 +251,7 @@ export function AssistantWidget() {
             </button>
           </div>
           <p className={styles.footnote}>
-            Answers use the conference database only · 10 questions per minute
+            {copy("Answers use the conference database only · 10 questions per minute")}
             <span className={styles.footnoteCount}>
               {draft.length > 0 ? `${draft.length}/${AI_MAX_MESSAGE_LENGTH}` : ''}
             </span>

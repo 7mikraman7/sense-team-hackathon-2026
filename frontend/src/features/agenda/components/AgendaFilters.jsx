@@ -1,4 +1,5 @@
-import { usePublicCopy } from '../../../i18n/language.js'
+import { useLanguage, usePublicCopy } from '../../../i18n/language.js'
+import { formatCount, formatFiltered } from '../../../i18n/counts.js'
 import { CalendarCheck, CalendarPlus, Search, X } from 'lucide-react'
 import { roomAccent } from '../lib/rooms.js'
 import styles from '../agenda.module.css'
@@ -22,6 +23,7 @@ export function AgendaFilters({
   onReset,
 }) {
   const copy = usePublicCopy()
+  const { language } = useLanguage()
   return (
     <section className={styles.filters} aria-label={copy("Filter sessions")}>
       <div className={styles.filterTop}>
@@ -95,7 +97,7 @@ export function AgendaFilters({
               style={{ background: roomAccent(room.id, rooms) }}
               aria-hidden="true"
             />
-            {room.name}
+            {copy(room.name)}
             <span className={styles.roomCount}>{roomCounts.get(room.id) || 0}</span>
           </button>
         ))}
@@ -104,8 +106,8 @@ export function AgendaFilters({
       <div className={styles.filterFoot}>
         <span aria-live="polite">
           {isFiltered
-            ? `${visibleCount} of ${totalCount} sessions`
-            : `${totalCount} sessions`}
+            ? formatFiltered(visibleCount, totalCount, language)
+            : formatCount('sessions', totalCount, language)}
         </span>
         {isFiltered && (
           <button type="button" className={styles.reset} onClick={onReset}>

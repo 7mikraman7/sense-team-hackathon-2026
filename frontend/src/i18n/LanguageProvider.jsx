@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { setDateLocale } from '../services/datetime.js'
+import { localeFor } from './counts.js'
 import { LanguageContext } from './language.js'
 import { dictionaries } from './dictionaries.js'
 
@@ -16,6 +18,10 @@ function readLanguage() {
 
 export function LanguageProvider({ children }) {
   const [language, setLanguage] = useState(readLanguage)
+  // Дати/час форматуються під мову ще до рендеру дочірніх компонентів.
+  setDateLocale(localeFor(language))
+
+  useEffect(() => () => setDateLocale('en-GB'), [])
 
   useEffect(() => {
     const previous = document.documentElement.lang

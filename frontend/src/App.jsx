@@ -1,7 +1,8 @@
 import { usePublicCopy } from './i18n/language.js'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDown, ArrowUpRight, CalendarPlus, Check, MapPin } from 'lucide-react'
+import { ArrowDown, ArrowRight, CalendarPlus, Check, MapPin } from 'lucide-react'
+import BrandMark from './components/BrandMark.jsx'
 import ConflictBanner from './features/agenda/components/ConflictBanner.jsx'
 import ExportToCalendar from './features/agenda/components/ExportToCalendar.jsx'
 import ThemeToggle from './features/theme/ThemeToggle.jsx'
@@ -73,12 +74,15 @@ function useHomeFeed(load, interval) {
 }
 
 function SectionStatus({ isLoading, error, empty, label, emptyMessage, retry }) {
-  const { labels } = useLanguage()
-  if (isLoading) return <p className="hint" role="status">Loading {label}…</p>
+  const { labels, language } = useLanguage()
+  const copy = usePublicCopy()
+  // Англійською лишаємо точну назву розділу, в інших мовах — загальне повідомлення.
+  const english = language === 'en'
+  if (isLoading) return <p className="hint" role="status">{english ? `Loading ${label}…` : copy('Loading…')}</p>
   if (error) {
     return (
       <div className="hint">
-        <p role="alert">Could not load {label}. {error.message}</p>
+        <p role="alert">{english ? `Could not load ${label}.` : copy('Could not load this section.')} {copy(error.message)}</p>
         <button type="button" className="choose" onClick={retry}>{labels.retry}</button>
       </div>
     )
@@ -175,11 +179,11 @@ export default function App() {
     <main className="event">
       <header>
         <div className="event-header-brand">
-          <a href="#top" className="brand"><ArrowUpRight aria-hidden="true" /> {event?.name || 'Tech Forward'}</a>
+          <a href="#top" className="brand"><BrandMark size={28} /> Tech Forward</a>
           <LanguageSelect />
           <ThemeToggle />
         </div>
-        <a href="#agenda">{labels.agenda} ↓</a>
+        <a href="#agenda" className="header-link">{labels.agenda} <ArrowDown size={15} aria-hidden="true" /></a>
       </header>
 
       <section className="poster" id="top">
@@ -189,7 +193,7 @@ export default function App() {
         <div className="poster-copy">
           <h1>{eventName === 'TECH FORWARD' ? <>TECH<br />FORWARD</> : eventName}</h1>
           {(eventDate || event?.location) && (
-            <p className="event-meta">{[eventDate, event.location].filter(Boolean).join(' · ')}</p>
+            <p className="event-meta">{[eventDate, copy(event.location)].filter(Boolean).join(' · ')}</p>
           )}
           <div className={shareStyles.heroActions}>
             <Link className="action" to="/agenda">{labels.viewAgenda} <ArrowDown size={17} /></Link>
@@ -240,7 +244,7 @@ export default function App() {
           <ul>
             {announcements.items.map(announcement => (
               <li key={announcement.id}>
-                <span className="time announcement-priority">{announcement.priority}</span>
+                <span className="time announcement-priority">{copy(announcement.priority)}</span>
                 <div className="detail">
                   <h3>{announcement.title}</h3>
                   <p>{announcement.message}</p>
@@ -266,7 +270,7 @@ export default function App() {
           retry={refresh}
         />
         {favoriteError && (
-          <p className="hint" role="alert">Your saved sessions could not be updated. {favoriteError.message}</p>
+          <p className="hint" role="alert">{copy('Your saved sessions could not be updated')}. {copy(favoriteError.message)}</p>
         )}
         {!isLoading && !error && conflictPairs.length > 0 && !personal && (
           <ConflictBanner pairs={conflictPairs} timezone={timezone} />
@@ -285,7 +289,7 @@ export default function App() {
                   <button
                     className="pick"
                     aria-pressed={favoriteIds.has(session.id)}
-                    aria-label={`${favoriteIds.has(session.id) ? 'Remove from' : 'Add to'} my agenda: ${session.title}`}
+                    aria-label={`${favoriteIds.has(session.id) ? copy('Remove from my agenda') : copy('Add to my agenda')}: ${copy(session.title)}`}
                     onClick={() => toggle(session.id)}
                   >
                     {favoriteIds.has(session.id)
@@ -298,9 +302,9 @@ export default function App() {
           </>
         )}
         {!isLoading && !error && personal && !favoriteSessions.length && (
-          <button className="choose" onClick={() => setPersonal(false)}>{labels.choose} →</button>
+          <button className="choose link-arrow" onClick={() => setPersonal(false)}>{labels.choose} <ArrowRight size={16} aria-hidden="true" /></button>
         )}
-        <p className="hint"><Link to="/agenda">{labels.full} →</Link></p>
+        <p className="hint"><Link to="/agenda" className="full-link link-arrow">{labels.full} <ArrowRight size={16} aria-hidden="true" /></Link></p>
       </section>
       <AssistantWidget />
     </main>

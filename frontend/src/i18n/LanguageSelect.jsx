@@ -27,7 +27,7 @@ export default function LanguageSelect() {
       onKeyDown={event => { if (event.key === 'Escape' && open) close() }}
     >
       <button ref={trigger} type="button" className={styles.trigger} aria-label={labels.language + ': ' + options[language]} aria-expanded={open} aria-controls={id} onClick={() => setOpen(true)}>
-        <Globe2 size={16} aria-hidden="true" /> <span>{options[language]}</span> <ChevronDown size={15} aria-hidden="true" />
+        <Globe2 size={16} aria-hidden="true" /> <span className={styles.name}>{options[language]}</span><span className={styles.code} aria-hidden="true">{language.toUpperCase()}</span> <ChevronDown size={15} aria-hidden="true" />
       </button>
       <div className={styles.panel} hidden={!open}>
         <ul id={id} className={styles.list}>

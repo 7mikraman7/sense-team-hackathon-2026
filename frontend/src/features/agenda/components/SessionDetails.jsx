@@ -88,11 +88,11 @@ export function SessionDetails({ session, room, speaker, clashes, timezone, room
             style={{ background: roomAccent(session.room_id, rooms) }}
             aria-hidden="true"
           />
-          {room ? room.name : 'Room TBA'}
+          {room ? copy(room.name) : copy('Room TBA')}
         </span>
 
         <h2 id="session-details-title" className={styles.dialogTitle}>
-          {session.title}
+          {copy(session.title)}
         </h2>
 
         <div className={styles.dialogMeta}>
@@ -109,14 +109,14 @@ export function SessionDetails({ session, room, speaker, clashes, timezone, room
               <MapPin size={16} aria-hidden="true" />
               <span>
                 <span className={styles.dialogMetaLabel}>{copy("Room")}</span>
-                {room.name}
-                {room.location ? ` — ${room.location}` : ''}
+                {copy(room.name)}
+                {room.location ? ` — ${copy(room.location)}` : ''}
               </span>
             </div>
           )}
         </div>
 
-        {session.description && <p className={styles.dialogDescription}>{session.description}</p>}
+        {session.description && <p className={styles.dialogDescription}>{copy(session.description)}</p>}
 
         {speaker && (
           <div className={styles.dialogSpeaker}>
@@ -131,7 +131,7 @@ export function SessionDetails({ session, room, speaker, clashes, timezone, room
               <p className={styles.dialogSpeakerName}>
                 <User size={13} aria-hidden="true" /> {speaker.name}
               </p>
-              {speaker.bio && <p className={styles.dialogSpeakerBio}>{speaker.bio}</p>}
+              {speaker.bio && <p className={styles.dialogSpeakerBio}>{copy(speaker.bio)}</p>}
             </div>
           </div>
         )}
@@ -142,7 +142,7 @@ export function SessionDetails({ session, room, speaker, clashes, timezone, room
             <div>
               <p className={styles.clashTitle}>{copy("Overlaps another saved session")}</p>
               <p className={styles.clashText}>
-                {clashes.map((item) => item.title).join(', ')}
+                {clashes.map((item) => copy(item.title)).join(', ')}
               </p>
             </div>
           </div>
@@ -157,7 +157,7 @@ export function SessionDetails({ session, room, speaker, clashes, timezone, room
                 target="_blank"
                 rel="noreferrer noopener"
               >
-                <ExternalLink size={15} aria-hidden="true" /> Presentation
+                <ExternalLink size={15} aria-hidden="true" /> {copy("Presentation")}
               </a>
             )}
             {session.photos_url && (
@@ -167,7 +167,7 @@ export function SessionDetails({ session, room, speaker, clashes, timezone, room
                 target="_blank"
                 rel="noreferrer noopener"
               >
-                <Images size={15} aria-hidden="true" /> Photos
+                <Images size={15} aria-hidden="true" /> {copy("Photos")}
               </a>
             )}
           </div>
@@ -181,7 +181,7 @@ export function SessionDetails({ session, room, speaker, clashes, timezone, room
             onClick={() => onToggleFavorite(session.id)}
           >
             {favorite ? <Check size={16} aria-hidden="true" /> : <CalendarPlus size={16} aria-hidden="true" />}
-            {favorite ? 'In my agenda' : 'Add to my agenda'}
+            {favorite ? copy('In my agenda') : copy('Add to my agenda')}
           </button>
         </div>
       </div>
