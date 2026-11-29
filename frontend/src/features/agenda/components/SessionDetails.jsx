@@ -1,3 +1,4 @@
+import { usePublicCopy } from '../../../i18n/language.js'
 import { useCallback, useEffect, useRef } from 'react'
 import {
   AlertTriangle,
@@ -18,6 +19,7 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])'
 
 export function SessionDetails({ session, room, speaker, clashes, timezone, rooms, isFavorite, onClose, onToggleFavorite }) {
+  const copy = usePublicCopy()
   const dialogRef = useRef(null)
   const closeRef = useRef(null)
   const returnFocusRef = useRef(null)
@@ -76,7 +78,7 @@ export function SessionDetails({ session, room, speaker, clashes, timezone, room
         aria-labelledby="session-details-title"
         onKeyDown={handleKeyDown}
       >
-        <button ref={closeRef} type="button" className={styles.close} onClick={onClose} aria-label="Close session details">
+        <button ref={closeRef} type="button" className={styles.close} onClick={onClose} aria-label={copy("Close session details")}>
           <X size={18} aria-hidden="true" />
         </button>
 
@@ -86,18 +88,18 @@ export function SessionDetails({ session, room, speaker, clashes, timezone, room
             style={{ background: roomAccent(session.room_id, rooms) }}
             aria-hidden="true"
           />
-          {room ? room.name : 'Room TBA'}
+          {room ? copy(room.name) : copy('Room TBA')}
         </span>
 
         <h2 id="session-details-title" className={styles.dialogTitle}>
-          {session.title}
+          {copy(session.title)}
         </h2>
 
         <div className={styles.dialogMeta}>
           <div className={styles.dialogMetaRow}>
             <Clock size={16} aria-hidden="true" />
             <span>
-              <span className={styles.dialogMetaLabel}>Time</span>
+              <span className={styles.dialogMetaLabel}>{copy("Time")}</span>
               {formatTimeRange(session.start_time, session.end_time, timezone)} ·{' '}
               {formatDuration(session.start_time, session.end_time)}
             </span>
@@ -106,15 +108,15 @@ export function SessionDetails({ session, room, speaker, clashes, timezone, room
             <div className={styles.dialogMetaRow}>
               <MapPin size={16} aria-hidden="true" />
               <span>
-                <span className={styles.dialogMetaLabel}>Room</span>
-                {room.name}
-                {room.location ? ` — ${room.location}` : ''}
+                <span className={styles.dialogMetaLabel}>{copy("Room")}</span>
+                {copy(room.name)}
+                {room.location ? ` — ${copy(room.location)}` : ''}
               </span>
             </div>
           )}
         </div>
 
-        {session.description && <p className={styles.dialogDescription}>{session.description}</p>}
+        {session.description && <p className={styles.dialogDescription}>{copy(session.description)}</p>}
 
         {speaker && (
           <div className={styles.dialogSpeaker}>
@@ -129,7 +131,7 @@ export function SessionDetails({ session, room, speaker, clashes, timezone, room
               <p className={styles.dialogSpeakerName}>
                 <User size={13} aria-hidden="true" /> {speaker.name}
               </p>
-              {speaker.bio && <p className={styles.dialogSpeakerBio}>{speaker.bio}</p>}
+              {speaker.bio && <p className={styles.dialogSpeakerBio}>{copy(speaker.bio)}</p>}
             </div>
           </div>
         )}
@@ -138,9 +140,9 @@ export function SessionDetails({ session, room, speaker, clashes, timezone, room
           <div className={styles.clash} role="note">
             <AlertTriangle size={18} className={styles.clashIcon} aria-hidden="true" />
             <div>
-              <p className={styles.clashTitle}>Overlaps another saved session</p>
+              <p className={styles.clashTitle}>{copy("Overlaps another saved session")}</p>
               <p className={styles.clashText}>
-                {clashes.map((item) => item.title).join(', ')}
+                {clashes.map((item) => copy(item.title)).join(', ')}
               </p>
             </div>
           </div>
@@ -155,7 +157,7 @@ export function SessionDetails({ session, room, speaker, clashes, timezone, room
                 target="_blank"
                 rel="noreferrer noopener"
               >
-                <ExternalLink size={15} aria-hidden="true" /> Presentation
+                <ExternalLink size={15} aria-hidden="true" /> {copy("Presentation")}
               </a>
             )}
             {session.photos_url && (
@@ -165,7 +167,7 @@ export function SessionDetails({ session, room, speaker, clashes, timezone, room
                 target="_blank"
                 rel="noreferrer noopener"
               >
-                <Images size={15} aria-hidden="true" /> Photos
+                <Images size={15} aria-hidden="true" /> {copy("Photos")}
               </a>
             )}
           </div>
@@ -179,7 +181,7 @@ export function SessionDetails({ session, room, speaker, clashes, timezone, room
             onClick={() => onToggleFavorite(session.id)}
           >
             {favorite ? <Check size={16} aria-hidden="true" /> : <CalendarPlus size={16} aria-hidden="true" />}
-            {favorite ? 'In my agenda' : 'Add to my agenda'}
+            {favorite ? copy('In my agenda') : copy('Add to my agenda')}
           </button>
         </div>
       </div>

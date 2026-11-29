@@ -7,14 +7,49 @@
 
 const formatterCache = new Map()
 
+/**
+ * Мова відображення дат. Адмінка та /display її не чіпають і лишаються 'en-GB';
+ * публічні сторінки виставляють її через LanguageProvider (setDateLocale).
+ */
+const DEFAULT_LOCALE = 'en-GB'
+let activeLocale = DEFAULT_LOCALE
+
+export function setDateLocale(locale) {
+  activeLocale = locale || DEFAULT_LOCALE
+}
+
+export function getDateLocale() {
+  return activeLocale
+}
+
 function getFormatter(options) {
-  const key = JSON.stringify(options)
+  const key = `${activeLocale}|${JSON.stringify(options)}`
   let formatter = formatterCache.get(key)
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat('en-GB', options)
+    formatter = new Intl.DateTimeFormat(activeLocale, options)
     formatterCache.set(key, formatter)
   }
   return formatter
+}
+
+/** Одиниці часу та «Starts in» для кожної мови (за першими двома літерами локалі). */
+const UNITS = {
+  en: { min: 'min', hour: 'h', startsIn: 'Starts in' },
+  sk: { min: 'min', hour: 'h', startsIn: 'Začína o' },
+  uk: { min: 'хв', hour: 'год', startsIn: 'Початок через' },
+  ru: { min: 'мин', hour: 'ч', startsIn: 'Начало через' },
+  cs: { min: 'min', hour: 'h', startsIn: 'Začíná za' },
+  de: { min: 'Min.', hour: 'Std.', startsIn: 'Beginnt in' },
+  fr: { min: 'min', hour: 'h', startsIn: 'Commence dans' },
+  pl: { min: 'min', hour: 'godz.', startsIn: 'Start za' },
+}
+
+function units() {
+  return UNITS[activeLocale.slice(0, 2)] ?? UNITS.en
+}
+
+function capitalize(text) {
+  return text ? text.charAt(0).toLocaleUpperCase(activeLocale) + text.slice(1) : text
 }
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
@@ -56,15 +91,17 @@ export function formatTimeRange(startValue, endValue, timeZone) {
 export function formatDate(value, timeZone, options = {}) {
   const date = parseDate(value)
   if (!date) return ''
-  return getFormatter(
-    optionsFor(value, {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      timeZone,
-      ...options,
-    }),
-  ).format(date)
+  return capitalize(
+    getFormatter(
+      optionsFor(value, {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        timeZone,
+        ...options,
+      }),
+    ).format(date),
+  )
 }
 
 export function formatDateRange(startValue, endValue, timeZone) {
@@ -92,10 +129,11 @@ export function formatDuration(startValue, endValue) {
   if (!start || !end) return ''
   const minutes = Math.round((end - start) / 60000)
   if (minutes <= 0) return ''
-  if (minutes < 60) return `${minutes} min`
+  const { min, hour } = units()
+  if (minutes < 60) return `${minutes} ${min}`
   const hours = Math.floor(minutes / 60)
   const rest = minutes % 60
-  return rest ? `${hours} h ${rest} min` : `${hours} h`
+  return rest ? `${hours} ${hour} ${rest} ${min}` : `${hours} ${hour}`
 }
 
 export function isLive(session, now = new Date()) {
@@ -117,8 +155,9 @@ export function countdown(startValue, now = new Date()) {
   const minutes = Math.ceil((start - now) / 60000)
   if (!Number.isFinite(minutes) || minutes <= 0) return ''
   if (minutes > 24 * 60) return ''
-  if (minutes < 60) return `Starts in ${minutes} min`
+  const { min, hour, startsIn } = units()
+  if (minutes < 60) return `${startsIn} ${minutes} ${min}`
   const hours = Math.floor(minutes / 60)
   const rest = minutes % 60
-  return rest ? `Starts in ${hours} h ${rest} min` : `Starts in ${hours} h`
+  return rest ? `${startsIn} ${hours} ${hour} ${rest} ${min}` : `${startsIn} ${hours} ${hour}`
 }

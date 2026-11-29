@@ -1,0 +1,15 @@
+.root { position: relative; display: inline-flex; z-index: 4; }
+.trigger { display: flex; align-items: center; gap: 7px; padding: 7px 10px; border: 1px solid var(--tf-border-control); border-radius: 999px; background: var(--tf-surface); color: var(--tf-text); font: inherit; font-size: .875rem; cursor: pointer; }
+.trigger:hover { background: var(--tf-hover); }
+.trigger svg:first-child { color: var(--tf-accent-text); }
+.panel { position: absolute; top: 100%; inset-inline-start: 0; padding-top: 5px; min-width: 150px; }
+.list { list-style: none; margin: 0; padding: 4px; background: var(--tf-surface); border: 1px solid var(--tf-border); border-radius: 12px; box-shadow: var(--tf-shadow-dialog); }
+.list button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: start; padding: 7px 9px; border: 0; border-radius: 8px; background: transparent; color: var(--tf-text); font: inherit; font-size: .875rem; cursor: pointer; }
+.list button:hover, .list button[aria-pressed="true"] { background: var(--tf-accent-soft); color: var(--tf-accent-text); }
+
+/* На телефоні замість повної назви — короткий код (UK, DE…): шапка лишається в один рядок. */
+.code { display: none; font-weight: 650; letter-spacing: .02em; }
+@media (max-width: 600px) {
+  .name { display: none; }
+  .code { display: inline; }
+}

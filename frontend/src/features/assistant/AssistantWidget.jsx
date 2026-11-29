@@ -1,3 +1,4 @@
+import { usePublicCopy } from '../../i18n/language.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowUp, RefreshCw, RotateCcw, Sparkles, TriangleAlert, X } from 'lucide-react'
 import { AI_MAX_MESSAGE_LENGTH, describeAiError } from './assistantApi.js'
@@ -15,10 +16,11 @@ const SUGGESTIONS = [
 const AUTOSCROLL_GAP = 80
 
 function Bubble({ role, children }) {
+  const copy = usePublicCopy()
   const isUser = role === 'user'
   return (
     <div className={`${styles.row} ${isUser ? styles.rowUser : styles.rowAssistant}`}>
-      <span className={styles.author}>{isUser ? 'You' : 'Assistant'}</span>
+      <span className={styles.author}>{isUser ? copy("You") : copy("Assistant")}</span>
       <div className={`${styles.bubble} ${isUser ? styles.bubbleUser : styles.bubbleAssistant}`}>
         {children}
       </div>
@@ -27,16 +29,17 @@ function Bubble({ role, children }) {
 }
 
 function ErrorNote({ error, onRetry }) {
+  const copy = usePublicCopy()
   const { title, message, canRetry } = describeAiError(error)
   return (
     <div className={styles.error} role="alert">
       <p className={styles.errorTitle}>
-        <TriangleAlert size={15} aria-hidden="true" /> {title}
+        <TriangleAlert size={15} aria-hidden="true" /> {copy(title)}
       </p>
-      <p className={styles.errorText}>{message}</p>
+      <p className={styles.errorText}>{copy(message)}</p>
       {canRetry && (
         <button type="button" className={styles.errorAction} onClick={onRetry}>
-          <RefreshCw size={13} aria-hidden="true" /> Try again
+          <RefreshCw size={13} aria-hidden="true" /> {copy("Try again")}
         </button>
       )}
     </div>
@@ -44,6 +47,7 @@ function ErrorNote({ error, onRetry }) {
 }
 
 export function AssistantWidget() {
+  const copy = usePublicCopy()
   const [isOpen, setIsOpen] = useState(false)
   const [draft, setDraft] = useState('')
   const { messages, isSending, error, send, retry, reset } = useAssistantChat()
@@ -127,7 +131,7 @@ export function AssistantWidget() {
           <span className={styles.launcherIcon} aria-hidden="true">
             <Sparkles size={13} />
           </span>
-          Ask the AI assistant
+          {copy("Ask the AI assistant")}
         </button>
       </div>
     )
@@ -152,15 +156,15 @@ export function AssistantWidget() {
               </span>
               TECH FORWARD Assistant
             </h2>
-            <p className={styles.headerSubtitle}>Live answers from the conference programme</p>
+            <p className={styles.headerSubtitle}>{copy("Live answers from the conference programme")}</p>
           </div>
           <div className={styles.headerActions}>
             <button
               type="button"
               className={styles.iconButton}
               onClick={reset}
-              aria-label="Start a new conversation"
-              title="New conversation"
+              aria-label={copy("Start a new conversation")}
+              title={copy("New conversation")}
               disabled={messages.length === 0 && !error}
             >
               <RotateCcw size={15} aria-hidden="true" />
@@ -169,7 +173,7 @@ export function AssistantWidget() {
               type="button"
               className={styles.iconButton}
               onClick={close}
-              aria-label="Close the assistant"
+              aria-label={copy("Close the assistant")}
             >
               <X size={16} aria-hidden="true" />
             </button>
@@ -179,7 +183,7 @@ export function AssistantWidget() {
         <div ref={logRef} className={styles.log} aria-live="polite" aria-busy={isSending}>
           {showIntro && (
             <div className={styles.intro}>
-              <p className={styles.introTitle}>Ask about the TECH FORWARD programme</p>
+              <p className={styles.introTitle}>{copy("Ask about the TECH FORWARD programme")}</p>
               <p className={styles.introText}>
                 Sessions, rooms, speakers and materials come straight from the conference
                 database. Ask in English, Slovak, Ukrainian or Russian.
@@ -208,9 +212,9 @@ export function AssistantWidget() {
 
           {isSending && (
             <div className={`${styles.row} ${styles.rowAssistant}`}>
-              <span className={styles.author}>Assistant</span>
+              <span className={styles.author}>{copy("Assistant")}</span>
               <div className={`${styles.bubble} ${styles.bubbleAssistant} ${styles.typing}`}>
-                <span className={styles.srOnly}>The assistant is typing</span>
+                <span className={styles.srOnly}>{copy("The assistant is typing")}</span>
                 <span className={styles.typingDot} aria-hidden="true" />
                 <span className={styles.typingDot} aria-hidden="true" />
                 <span className={styles.typingDot} aria-hidden="true" />
@@ -233,7 +237,7 @@ export function AssistantWidget() {
               rows={1}
               value={draft}
               maxLength={AI_MAX_MESSAGE_LENGTH}
-              placeholder="Ask about sessions, rooms or speakers…"
+              placeholder={copy("Ask about sessions, rooms or speakers…")}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={onKeyDownInput}
             />
@@ -241,13 +245,13 @@ export function AssistantWidget() {
               type="submit"
               className={styles.submit}
               disabled={isSending || !draft.trim()}
-              aria-label="Send question"
+              aria-label={copy("Send question")}
             >
               <ArrowUp size={18} aria-hidden="true" />
             </button>
           </div>
           <p className={styles.footnote}>
-            Answers use the conference database only · 10 questions per minute
+            {copy("Answers use the conference database only · 10 questions per minute")}
             <span className={styles.footnoteCount}>
               {draft.length > 0 ? `${draft.length}/${AI_MAX_MESSAGE_LENGTH}` : ''}
             </span>

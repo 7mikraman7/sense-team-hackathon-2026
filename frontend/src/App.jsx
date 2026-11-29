@@ -1,8 +1,12 @@
+import { usePublicCopy } from './i18n/language.js'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDown, ArrowUpRight, CalendarPlus, Check, MapPin } from 'lucide-react'
+import { ArrowDown, ArrowRight, CalendarPlus, Check, MapPin } from 'lucide-react'
+import BrandMark from './components/BrandMark.jsx'
 import ConflictBanner from './features/agenda/components/ConflictBanner.jsx'
 import ExportToCalendar from './features/agenda/components/ExportToCalendar.jsx'
+import ThemeToggle from './features/theme/ThemeToggle.jsx'
+import { usePublicTheme } from './features/theme/useTheme.js'
 import { useFavorites } from './features/agenda/hooks/useFavorites.js'
 import { findConflicts } from './features/agenda/lib/conflicts.js'
 import { useSchedule } from './hooks/useSchedule.js'
@@ -12,6 +16,11 @@ import { getSessionsNow } from './services/schedule.js'
 import { withNextUp } from './features/agenda/lib/sessions.js'
 import { useNow } from './features/agenda/hooks/useNow.js'
 import AssistantWidget from './features/assistant/AssistantWidget.jsx'
+import ConferenceCountdown from './features/countdown/ConferenceCountdown.jsx'
+import ShareEventButton from './features/sharing/ShareEventButton.jsx'
+import shareStyles from './features/sharing/sharing.module.css'
+import LanguageSelect from './i18n/LanguageSelect.jsx'
+import { useLanguage } from './i18n/language.js'
 import './App.css'
 
 const demoTime = import.meta.env.VITE_DEMO_TIME || undefined
@@ -65,12 +74,16 @@ function useHomeFeed(load, interval) {
 }
 
 function SectionStatus({ isLoading, error, empty, label, emptyMessage, retry }) {
-  if (isLoading) return <p className="hint" role="status">Loading {label}…</p>
+  const { labels, language } = useLanguage()
+  const copy = usePublicCopy()
+  // Англійською лишаємо точну назву розділу, в інших мовах — загальне повідомлення.
+  const english = language === 'en'
+  if (isLoading) return <p className="hint" role="status">{english ? `Loading ${label}…` : copy('Loading…')}</p>
   if (error) {
     return (
       <div className="hint">
-        <p role="alert">Could not load {label}. {error.message}</p>
-        <button type="button" className="choose" onClick={retry}>Try again</button>
+        <p role="alert">{english ? `Could not load ${label}.` : copy('Could not load this section.')} {copy(error.message)}</p>
+        <button type="button" className="choose" onClick={retry}>{labels.retry}</button>
       </div>
     )
   }
@@ -78,6 +91,7 @@ function SectionStatus({ isLoading, error, empty, label, emptyMessage, retry }) 
 }
 
 function SessionRow({ session, schedule, children }) {
+  const copy = usePublicCopy()
   const room = schedule?.roomsById.get(session.room_id)?.name
   const speaker = schedule?.speakersById.get(session.speaker_id)?.name
   const timezone = schedule?.event?.timezone
@@ -90,8 +104,8 @@ function SessionRow({ session, schedule, children }) {
     <li>
       <span className="time">{time}</span>
       <div className="detail">
-        <h3>{session.title}</h3>
-        {room && <span className="room"><MapPin size={15} aria-hidden="true" /> {room}</span>}
+        <h3>{copy(session.title)}</h3>
+        {room && <span className="room"><MapPin size={15} aria-hidden="true" /> {copy(room)}</span>}
         {speaker && <p className="room">{speaker}</p>}
       </div>
       {children}
@@ -101,6 +115,8 @@ function SessionRow({ session, schedule, children }) {
 
 /** Найближча наступна сесія: зал, час і скільки лишилося до початку. */
 function NextUpRow({ session, schedule, now }) {
+  const copy = usePublicCopy()
+  const { labels } = useLanguage()
   const room = schedule?.roomsById.get(session.room_id)?.name
   const speaker = schedule?.speakersById.get(session.speaker_id)?.name
   const timezone = schedule?.timezone || 'UTC'
@@ -109,12 +125,12 @@ function NextUpRow({ session, schedule, now }) {
   return (
     <li className="upnext">
       <span className="time">
-        <span className="tag">Up next</span>
+        <span className="tag">{labels.next}</span>
         {formatTimeRange(session.start_time, session.end_time, timezone)}
       </span>
       <div className="detail">
-        <h3>{session.title}</h3>
-        {room && <span className="room"><MapPin size={15} aria-hidden="true" /> {room}</span>}
+        <h3>{copy(session.title)}</h3>
+        {room && <span className="room"><MapPin size={15} aria-hidden="true" /> {copy(room)}</span>}
         {speaker && <p className="room">{speaker}</p>}
       </div>
       {remaining && <strong className="countdown">{remaining}</strong>}
@@ -123,6 +139,8 @@ function NextUpRow({ session, schedule, now }) {
 }
 
 export default function App() {
+  const copy = usePublicCopy()
+  const { labels } = useLanguage()
   const { schedule, error, isLoading, refresh } = useSchedule()
   const live = useHomeFeed(loadLiveSessions, demoTime ? undefined : 60000)
   const announcements = useHomeFeed(loadAnnouncements, 60000)
@@ -130,6 +148,7 @@ export default function App() {
   // інакше «Мій день» на головній і на /agenda показував різні набори.
   const { favoriteIds, toggle, error: favoriteError } = useFavorites()
   const [personal, setPersonal] = useState(false)
+  usePublicTheme()
   const now = useNow()
 
   const event = schedule?.event
@@ -159,8 +178,12 @@ export default function App() {
   return (
     <main className="event">
       <header>
-        <a href="#top" className="brand"><ArrowUpRight aria-hidden="true" /> {event?.name || 'Tech Forward'}</a>
-        <a href="#agenda">Agenda ↓</a>
+        <div className="event-header-brand">
+          <a href="#top" className="brand"><BrandMark size={28} /> Tech Forward</a>
+          <LanguageSelect />
+          <ThemeToggle />
+        </div>
+        <a href="#agenda" className="header-link">{labels.agenda} <ArrowDown size={15} aria-hidden="true" /></a>
       </header>
 
       <section className="poster" id="top">
@@ -170,9 +193,18 @@ export default function App() {
         <div className="poster-copy">
           <h1>{eventName === 'TECH FORWARD' ? <>TECH<br />FORWARD</> : eventName}</h1>
           {(eventDate || event?.location) && (
-            <p className="event-meta">{[eventDate, event.location].filter(Boolean).join(' · ')}</p>
+            <p className="event-meta">{[eventDate, copy(event.location)].filter(Boolean).join(' · ')}</p>
           )}
-          <Link className="action" to="/agenda">View agenda <ArrowDown size={17} /></Link>
+          <div className={shareStyles.heroActions}>
+            <Link className="action" to="/agenda">{labels.viewAgenda} <ArrowDown size={17} /></Link>
+            <ShareEventButton event={event} eventDateLabel={eventDate} />
+          </div>
+          <ConferenceCountdown
+            event={event}
+            sessions={sessions}
+            isLoading={isLoading}
+            now={demoTime ? new Date(demoTime) : undefined}
+          />
         </div>
       </section>
       {!isLoading && schedule?.eventError && (
@@ -180,14 +212,14 @@ export default function App() {
       )}
 
       <section className="schedule" aria-labelledby="home-live-title">
-        <div className="heading"><h2 id="home-live-title">Happening Now</h2></div>
+        <div className="heading"><h2 id="home-live-title">{labels.live}</h2></div>
         {demoTime && <p className="hint">Demo time: {demoTime}</p>}
         <SectionStatus
           isLoading={live.isLoading}
           error={live.error}
           empty={!live.items.length && !nextUp}
           label="live sessions"
-          emptyMessage="No sessions are happening right now."
+          emptyMessage={copy("No sessions are happening right now.")}
           retry={live.retry}
         />
         {(live.items.length > 0 || nextUp) && (
@@ -206,13 +238,13 @@ export default function App() {
       </section>
 
       <section className="schedule" aria-labelledby="home-announcements-title">
-        <div className="heading"><h2 id="home-announcements-title">Announcements</h2></div>
-        <SectionStatus {...announcements} empty={!announcements.items.length} label="announcements" emptyMessage="No announcements yet." />
+        <div className="heading"><h2 id="home-announcements-title">{labels.announcements}</h2></div>
+        <SectionStatus {...announcements} empty={!announcements.items.length} label="announcements" emptyMessage={copy("No announcements yet.")} />
         {announcements.items.length > 0 && (
           <ul>
             {announcements.items.map(announcement => (
               <li key={announcement.id}>
-                <span className="time announcement-priority">{announcement.priority}</span>
+                <span className="time announcement-priority">{copy(announcement.priority)}</span>
                 <div className="detail">
                   <h3>{announcement.title}</h3>
                   <p>{announcement.message}</p>
@@ -225,20 +257,20 @@ export default function App() {
 
       <section id="agenda" className="schedule" aria-labelledby="home-agenda-title">
         <div className="heading">
-          <h2 id="home-agenda-title">Agenda</h2>
-          <div className="switch" aria-label="Agenda view" role="group">
-            <button aria-pressed={!personal} onClick={() => setPersonal(false)}>All sessions</button>
-            <button aria-pressed={personal} onClick={() => setPersonal(true)}>My agenda</button>
+          <h2 id="home-agenda-title">{labels.agenda}</h2>
+          <div className="switch" aria-label={copy("Agenda view")} role="group">
+            <button aria-pressed={!personal} onClick={() => setPersonal(false)}>{labels.all}</button>
+            <button aria-pressed={personal} onClick={() => setPersonal(true)}>{labels.personal}</button>
           </div>
         </div>
         <SectionStatus
           isLoading={isLoading} error={error} empty={!visibleSessions.length}
           label="the agenda"
-          emptyMessage={sessions.length ? 'No sessions saved yet. Use Save to build your agenda.' : 'No sessions have been scheduled.'}
+          emptyMessage={sessions.length ? copy("No sessions saved yet. Use Save to build your agenda.") : copy("No sessions have been scheduled.")}
           retry={refresh}
         />
         {favoriteError && (
-          <p className="hint" role="alert">Your saved sessions could not be updated. {favoriteError.message}</p>
+          <p className="hint" role="alert">{copy('Your saved sessions could not be updated')}. {copy(favoriteError.message)}</p>
         )}
         {!isLoading && !error && conflictPairs.length > 0 && !personal && (
           <ConflictBanner pairs={conflictPairs} timezone={timezone} />
@@ -247,8 +279,8 @@ export default function App() {
           <>
             <p className="hint">
               {personal
-                ? 'Your saved sessions, shared with the full agenda.'
-                : 'Pick the parallel sessions you want. Saved sessions sync with the agenda page.'}
+                ? copy("Your saved sessions, shared with the full agenda.")
+                : copy("Pick the parallel sessions you want. Saved sessions sync with the agenda page.")}
             </p>
             {personal && <ExportToCalendar count={favoriteSessions.length} className="export-cal" />}
             <ul>
@@ -257,12 +289,12 @@ export default function App() {
                   <button
                     className="pick"
                     aria-pressed={favoriteIds.has(session.id)}
-                    aria-label={`${favoriteIds.has(session.id) ? 'Remove from' : 'Add to'} my agenda: ${session.title}`}
+                    aria-label={`${favoriteIds.has(session.id) ? copy('Remove from my agenda') : copy('Add to my agenda')}: ${copy(session.title)}`}
                     onClick={() => toggle(session.id)}
                   >
                     {favoriteIds.has(session.id)
-                      ? <><Check size={16} aria-hidden="true" /> Saved</>
-                      : <><CalendarPlus size={16} aria-hidden="true" /> Save</>}
+                      ? <><Check size={16} aria-hidden="true" /> {labels.saved}</>
+                      : <><CalendarPlus size={16} aria-hidden="true" /> {labels.save}</>}
                   </button>
                 </SessionRow>
               ))}
@@ -270,9 +302,9 @@ export default function App() {
           </>
         )}
         {!isLoading && !error && personal && !favoriteSessions.length && (
-          <button className="choose" onClick={() => setPersonal(false)}>Choose sessions →</button>
+          <button className="choose link-arrow" onClick={() => setPersonal(false)}>{labels.choose} <ArrowRight size={16} aria-hidden="true" /></button>
         )}
-        <p className="hint"><Link to="/agenda">Open the full agenda →</Link></p>
+        <p className="hint"><Link to="/agenda" className="full-link link-arrow">{labels.full} <ArrowRight size={16} aria-hidden="true" /></Link></p>
       </section>
       <AssistantWidget />
     </main>

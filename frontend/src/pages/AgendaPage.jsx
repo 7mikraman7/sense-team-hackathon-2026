@@ -1,12 +1,16 @@
+import { usePublicCopy } from '../i18n/language.js'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, ArrowUpRight, CalendarDays, MapPin, RefreshCw, SearchX, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, CalendarDays, MapPin, RefreshCw, SearchX, TriangleAlert } from 'lucide-react'
+import BrandMark from '../components/BrandMark.jsx'
 import { useSchedule } from '../hooks/useSchedule.js'
 import { formatDateRange, isLive } from '../services/datetime.js'
 import { favoritesExportUrl } from '../services/favorites.js'
 import AgendaFilters from '../features/agenda/components/AgendaFilters.jsx'
 import ConflictBanner from '../features/agenda/components/ConflictBanner.jsx'
 import ExportToCalendar from '../features/agenda/components/ExportToCalendar.jsx'
+import ThemeToggle from '../features/theme/ThemeToggle.jsx'
+import { usePublicTheme } from '../features/theme/useTheme.js'
 import HappeningNow from '../features/agenda/components/HappeningNow.jsx'
 import SessionDetails from '../features/agenda/components/SessionDetails.jsx'
 import SessionList from '../features/agenda/components/SessionList.jsx'
@@ -16,6 +20,9 @@ import { useHappeningNow } from '../features/agenda/hooks/useHappeningNow.js'
 import { useNow } from '../features/agenda/hooks/useNow.js'
 import { conflictSessionIds, conflictsFor, findConflicts } from '../features/agenda/lib/conflicts.js'
 import { liveOrNext } from '../features/agenda/lib/sessions.js'
+import LanguageSelect from '../i18n/LanguageSelect.jsx'
+import { useLanguage } from '../i18n/language.js'
+import { formatCount } from '../i18n/counts.js'
 import styles from '../features/agenda/agenda.module.css'
 
 const EMPTY = []
@@ -31,6 +38,7 @@ function ScheduleSkeleton() {
 }
 
 function ErrorBanner({ error, onRetry }) {
+  const copy = usePublicCopy()
   const offline = error?.code === 'network_error'
   return (
     <div className={styles.banner} role="alert">
@@ -38,27 +46,30 @@ function ErrorBanner({ error, onRetry }) {
         <TriangleAlert size={19} aria-hidden="true" />
         <div>
           <p className={styles.bannerTitle}>
-            {offline ? 'Cannot reach the schedule service' : 'Could not load the agenda'}
+            {offline ? copy("Cannot reach the schedule service") : copy("Could not load the agenda")}
           </p>
           <p className={styles.bannerText}>
             {offline
-              ? 'The API at the configured address is not responding. Check that the backend is running and try again.'
-              : error?.message || 'Unexpected error.'}
+              ? copy("The API at the configured address is not responding. Check that the backend is running and try again.")
+              : copy(error?.message) || copy("Unexpected error.")}
           </p>
         </div>
       </div>
       <button type="button" className={styles.retry} onClick={onRetry}>
-        <RefreshCw size={15} aria-hidden="true" /> Try again
+        <RefreshCw size={15} aria-hidden="true" /> {copy("Try again")}
       </button>
     </div>
   )
 }
 
 export default function AgendaPage() {
+  const copy = usePublicCopy()
+  const { labels, language } = useLanguage()
   const { schedule, error, isLoading, refresh } = useSchedule()
   const { sessions: nowFromServer } = useHappeningNow()
   const { favoriteIds, isFavorite, toggle, isSaving: isSavingFavorites, error: favoriteError } = useFavorites()
   const now = useNow()
+  usePublicTheme()
 
   // Стабільні значення для залежностей хуків (schedule спочатку null).
   const sessions = schedule?.sessions ?? EMPTY
@@ -109,6 +120,12 @@ export default function AgendaPage() {
     return () => window.removeEventListener('keydown', onKey)
   }, [selectedSession])
 
+  useEffect(() => {
+    const previous = document.title
+    document.title = `${labels.agenda} · Tech Forward`
+    return () => { document.title = previous }
+  }, [labels.agenda])
+
   const eventTitle = event?.name || 'TECH FORWARD'
   const dateLabel = event ? formatDateRange(event.start_date, event.end_date, timezone) : ''
 
@@ -116,19 +133,22 @@ export default function AgendaPage() {
     <div className={styles.page}>
       <header className={styles.header}>
         <Link to="/" className={styles.brand}>
-          <ArrowUpRight className={styles.brandMark} aria-hidden="true" /> Tech Forward
+          <BrandMark size={28} /> Tech Forward
         </Link>
-        <Link to="/" className={styles.backLink}>
-          <ArrowLeft size={15} aria-hidden="true" /> Back to home
-        </Link>
+        <div className={styles.headerActions}>
+          <LanguageSelect />
+          <ThemeToggle />
+        </div>
       </header>
 
       <section className={styles.hero}>
-        <p className={styles.eyebrow}>{eventTitle} agenda</p>
-        <h1 className={styles.title}>Agenda</h1>
+        <Link to="/" className={styles.backLink}>
+          <ArrowLeft size={15} aria-hidden="true" /> {labels.backHome}
+        </Link>
+        <p className={styles.eyebrow}>{eventTitle} {labels.agenda}</p>
+        <h1 className={styles.title}>{labels.agenda}</h1>
         <p className={styles.subtitle}>
-          Browse every session, filter by room, search by speaker or topic, and save the talks you
-          want to attend.
+          {copy("Browse every session, filter by room, search by speaker or topic, and save the talks you want to attend.")}
         </p>
         <div className={styles.meta}>
           {dateLabel && (
@@ -138,13 +158,13 @@ export default function AgendaPage() {
           )}
           {event?.location && (
             <span>
-              <MapPin size={15} aria-hidden="true" /> {event.location}
+              <MapPin size={15} aria-hidden="true" /> {copy(event.location)}
             </span>
           )}
           {schedule && (
             <span>
-              <CalendarDays size={15} aria-hidden="true" /> {schedule.sessionCount} sessions ·{' '}
-              {rooms.length} rooms
+              <CalendarDays size={15} aria-hidden="true" /> {formatCount('sessions', schedule.sessionCount, language)} ·{' '}
+              {formatCount('rooms', rooms.length, language)}
             </span>
           )}
         </div>
@@ -156,15 +176,15 @@ export default function AgendaPage() {
           <div className={styles.bannerBody}>
             <TriangleAlert size={19} aria-hidden="true" />
             <div>
-              <p className={styles.bannerTitle}>Your saved sessions could not be updated</p>
-              <p className={styles.bannerText}>{favoriteError.message}</p>
+              <p className={styles.bannerTitle}>{copy("Your saved sessions could not be updated")}</p>
+              <p className={styles.bannerText}>{copy(favoriteError.message)}</p>
             </div>
           </div>
         </div>
       )}
 
       {!isLoading && happeningNow.sessions.length > 0 && !filters.favoritesOnly && (
-        <section className={styles.section} aria-label={happeningNow.mode === 'live' ? 'Happening now' : 'Up next'}>
+        <section className={styles.section} aria-label={happeningNow.mode === 'live' ? copy("Happening now") : copy("Up next")}>
           <HappeningNow
             mode={happeningNow.mode}
             sessions={happeningNow.sessions}
@@ -178,7 +198,7 @@ export default function AgendaPage() {
       )}
 
       {conflictPairs.length > 0 && (
-        <section className={styles.section} aria-label="Schedule conflicts">
+        <section className={styles.section} aria-label={copy("Schedule conflicts")}>
           <ConflictBanner pairs={conflictPairs} timezone={timezone} />
         </section>
       )}
@@ -206,7 +226,7 @@ export default function AgendaPage() {
         />
       )}
 
-      <section className={styles.section} aria-label="Sessions">
+      <section className={styles.section} aria-label={copy("Sessions")}>
         {filters.favoritesOnly && (
           <ExportToCalendar count={favoriteSessions.length} className={styles.exportCal} />
         )}
@@ -230,21 +250,21 @@ export default function AgendaPage() {
             <SearchX size={26} aria-hidden="true" />
             <p className={styles.emptyTitle}>
               {filters.favoritesOnly
-                ? 'Nothing saved yet'
+                ? copy("Nothing saved yet")
                 : error
-                  ? 'The agenda is unavailable'
-                  : 'No sessions match these filters'}
+                  ? copy("The agenda is unavailable")
+                  : copy("No sessions match these filters")}
             </p>
             <p className={styles.emptyText}>
               {filters.favoritesOnly
-                ? 'Use the Save button on any session to build your personal agenda.'
+                ? copy("Use the Save button on any session to build your personal agenda.")
                 : error
-                  ? 'Fix the connection and reload the schedule to see the programme.'
-                  : 'Try another room, a different search term, or clear the filters.'}
+                  ? copy("Fix the connection and reload the schedule to see the programme.")
+                  : copy("Try another room, a different search term, or clear the filters.")}
             </p>
             {filters.isFiltered && (
               <button type="button" className={styles.favToggle} onClick={filters.clear}>
-                Reset filters
+                {copy("Reset filters")}
               </button>
             )}
           </div>
