@@ -34,7 +34,7 @@ router = APIRouter(prefix="/api/admin", dependencies=[Depends(require_admin)])
 def login(body: LoginIn, request: Request):
     key = client_key(request)
     wait = login_limiter.retry_after(key)
-    if wait:  # заблоковано: навіть правильний пароль не перевіряємо
+    if wait:
         raise ApiError(
             429,
             "too_many_attempts",
@@ -44,7 +44,7 @@ def login(body: LoginIn, request: Request):
     if not check_credentials(body.username, body.password):
         login_limiter.record_failure(key)
         raise ApiError(401, "unauthorized", "Invalid username or password")
-    login_limiter.reset(key)  # успішний вхід скидає лічильник
+    login_limiter.reset(key)
     return ok(
         {
             "access_token": create_token(body.username),
@@ -63,7 +63,6 @@ def _count(db: DbSession, model, column, value) -> int:
     return db.scalar(select(func.count()).select_from(model).where(column == value)) or 0
 
 
-# ---------- events ----------
 @router.post("/events", status_code=201)
 def create_event(body: EventIn, db: DbSession = Depends(get_db)):
     get_zone(body.timezone)
@@ -101,7 +100,6 @@ def delete_event(event_id: int, db: DbSession = Depends(get_db)):
     return Response(status_code=204)
 
 
-# ---------- rooms ----------
 def _check_event(db: DbSession, event_id: int) -> models.Event:
     e = db.get(models.Event, event_id)
     if not e:
@@ -141,7 +139,6 @@ def delete_room(room_id: int, db: DbSession = Depends(get_db)):
     return Response(status_code=204)
 
 
-# ---------- speakers ----------
 @router.post("/speakers", status_code=201)
 def create_speaker(body: SpeakerIn, db: DbSession = Depends(get_db)):
     s = models.Speaker(**body.model_dump())
@@ -172,7 +169,6 @@ def delete_speaker(speaker_id: int, db: DbSession = Depends(get_db)):
     return Response(status_code=204)
 
 
-# ---------- sessions ----------
 def _validated_session_fields(db: DbSession, body: SessionIn, exclude_id: int | None) -> dict:
     event = _check_event(db, body.event_id)
     zone = get_zone(event.timezone)
@@ -190,7 +186,6 @@ def _validated_session_fields(db: DbSession, body: SessionIn, exclude_id: int | 
     if body.speaker_id is not None and not db.get(models.Speaker, body.speaker_id):
         raise validation_error(f"speaker_id: speaker {body.speaker_id} does not exist")
 
-    # зал не може проводити дві сесії одночасно
     q = select(models.Session).where(
         models.Session.room_id == body.room_id,
         models.Session.start_time < end,
@@ -241,11 +236,10 @@ def delete_session(session_id: int, db: DbSession = Depends(get_db)):
     return Response(status_code=204)
 
 
-# ---------- announcements ----------
 @router.post("/announcements", status_code=201)
 def create_announcement(body: AnnouncementIn, db: DbSession = Depends(get_db)):
     _check_event(db, body.event_id)
-    a = models.Announcement(**body.model_dump())  # created_at ставить сервер
+    a = models.Announcement(**body.model_dump())
     db.add(a)
     db.commit()
     return ok(announcement_out(a, ZoneCache(db)))
@@ -259,7 +253,7 @@ def update_announcement(
     if not a:
         raise not_found("Announcement")
     _check_event(db, body.event_id)
-    for k, v in body.model_dump().items():  # created_at не змінюється
+    for k, v in body.model_dump().items():
         setattr(a, k, v)
     db.commit()
     return ok(announcement_out(a, ZoneCache(db)))

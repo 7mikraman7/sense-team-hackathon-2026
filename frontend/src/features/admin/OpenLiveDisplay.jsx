@@ -4,18 +4,11 @@ const CARD = 'rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-s
 const BUTTON =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#E20074] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#C40064] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E20074]'
 
-/** Лише додатні цілі id: у публічний URL не потрапляє нічого, крім номера заходу. */
 function toPublicEventParam(eventId) {
   const id = Number(eventId)
   return Number.isSafeInteger(id) && id > 0 ? String(id) : null
 }
 
-/**
- * Посилання на публічний екран `/display` для телевізора чи проєктора.
- *
- * Відкривається в новій вкладці й не передає жодних даних авторизації: токен
- * адмінки лежить у sessionStorage, а в адресу потрапляє максимум `?event=<id>`.
- */
 export default function OpenLiveDisplay({ event, selectedEventId }) {
   const requestedId = toPublicEventParam(selectedEventId ?? event?.id)
   const href = requestedId ? `/display?event=${requestedId}` : '/display'

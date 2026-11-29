@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { conflictSessionIds, conflictsFor, findConflicts, overlaps } from './conflicts.js'
 
-/** Сесія у форматі API: ISO-8601 з офсетом заходу. */
 function session(id, start, end) {
   return {
     id,
@@ -13,18 +12,15 @@ function session(id, start, end) {
 
 describe('overlaps', () => {
   it('вважає перетином частковий збіг', () => {
-    // 10:00-10:45 і 10:30-11:15
     expect(overlaps(session(1, '10:00', '10:45'), session(2, '10:30', '11:15'))).toBe(true)
   })
 
   it('вважає перетином повне входження', () => {
-    // 10:00-12:00 містить 10:30-11:00
     expect(overlaps(session(1, '10:00', '12:00'), session(2, '10:30', '11:00'))).toBe(true)
     expect(overlaps(session(2, '10:30', '11:00'), session(1, '10:00', '12:00'))).toBe(true)
   })
 
   it('не вважає перетином дотик: кінець однієї = початок іншої', () => {
-    // Правило docs/api.md: a.start < b.end && b.start < a.end
     expect(overlaps(session(1, '10:00', '10:45'), session(2, '10:45', '11:30'))).toBe(false)
   })
 
@@ -42,7 +38,6 @@ describe('overlaps', () => {
 
 describe('findConflicts', () => {
   it('повертає кожну пару один раз і впорядковує за id', () => {
-    // 7 (13:00-14:15) і 8 (13:30-14:15) перетинаються; 9 не перетинається ні з чим.
     const sessions = [session(8, '13:30', '14:15'), session(7, '13:00', '14:15'), session(9, '15:00', '15:30')]
     const pairs = findConflicts(sessions)
     expect(pairs).toHaveLength(1)

@@ -5,7 +5,6 @@ import { AI_MAX_MESSAGE_LENGTH, describeAiError } from './assistantApi.js'
 import { useAssistantChat } from './useAssistantChat.js'
 import styles from './assistant.module.css'
 
-/** Питання-підказки чотирма мовами — по одному на кожну мову інтерфейсу. */
 const SUGGESTIONS = [
   'What sessions are available today?',
   'Что сейчас происходит в Congress Hall?',
@@ -57,7 +56,6 @@ export function AssistantWidget() {
   const launcherRef = useRef(null)
   const panelRef = useRef(null)
 
-  // Автоскрол лише коли користувач і так унизу — не вириваємо читання історії.
   useEffect(() => {
     const node = logRef.current
     if (!node) return

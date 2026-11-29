@@ -5,13 +5,6 @@ function getFullscreenElement() {
   return document.fullscreenElement ?? null
 }
 
-/**
- * Повноекранний режим для екрана на проєкторі.
- *
- * Браузер дозволяє `requestFullscreen` лише з обробника події користувача й може
- * відмовити (політика iframe, kiosk-режим). Відмова не є помилкою застосунку:
- * екран і далі працює у звичайному вікні, тож жодних повідомлень не показуємо.
- */
 export function useFullscreen(ref) {
   const [isFullscreen, setIsFullscreen] = useState(() => Boolean(getFullscreenElement()))
   const [isSupported, setIsSupported] = useState(false)

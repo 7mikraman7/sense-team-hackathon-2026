@@ -33,7 +33,6 @@ import styles from '../features/display/display.module.css'
 
 const CLOCK_TICK_MS = 1000
 
-/** Фаза заходу одним рядком — щоб порожній розклад не виглядав як збій. */
 function phaseMessage(phase, event, sessions, timeZone, now) {
   if (phase === 'before') {
     const first = getFirstUpcomingSession(sessions, now)

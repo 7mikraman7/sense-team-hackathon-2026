@@ -1,16 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { addFavorite, getFavorites, removeFavorite } from '../../../services/favorites.js'
 
-/**
- * Обрані сесії з оптимістичним оновленням: UI реагує одразу,
- * а при помилці стан відкочується до попереднього.
- */
 export function useFavorites() {
   const [favoriteIds, setFavoriteIds] = useState(() => new Set())
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState(null)
-  // Дзеркало стану для рішень у toggle (не залежить від застарілих замикань).
   const idsRef = useRef(favoriteIds)
   const pendingRef = useRef(new Set())
 

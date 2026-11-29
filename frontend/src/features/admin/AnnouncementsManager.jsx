@@ -32,10 +32,6 @@ const BUTTON =
 
 const TITLE_MAX_LENGTH = 200
 
-/**
- * Priority stays recognisable without colour: each level always renders its own
- * icon and a text label, so the badge is readable in grayscale and by screen readers.
- */
 const PRIORITY_META = {
   normal: {
     label: 'Normal',
@@ -470,7 +466,6 @@ export default function AnnouncementsManager({
 
       try {
         if (editingAnnouncement) {
-          // Full PUT: the writable fields only. `id` and `created_at` stay server-owned.
           await updateAnnouncement(editingAnnouncement.id, payload)
           setSuccessMessage(`“${payload.title}” was updated.`)
         } else {
@@ -511,7 +506,6 @@ export default function AnnouncementsManager({
     }
   }
 
-  // Keep the keyboard accessible: Escape closes the editor or the confirmation.
   useEffect(() => {
     if (!deleteTarget && !isCreating && !editingAnnouncement) return undefined
 

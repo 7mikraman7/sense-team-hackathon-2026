@@ -34,7 +34,7 @@ def fold(line: str) -> str:
         if len((current + ch).encode("utf-8")) > limit:
             parts.append(current)
             current = ch
-            limit = 74  # продовження має ще пробіл на початку
+            limit = 74
         else:
             current += ch
     parts.append(current)

@@ -5,15 +5,6 @@ import ShareEventDialog from './ShareEventDialog.jsx'
 import { getSharingCopy } from './sharingCopy.js'
 import styles from './sharing.module.css'
 
-/**
- * Кнопка «Поділитися» для hero публічної головної.
- *
- * Стан відкриття живе тут, а не в App: головна не мусить знати про вікно,
- * а кнопку можна поставити будь-де на публічних сторінках.
- *
- * Фокус після закриття повертає саме кнопка: у Safari клік мишею не фокусує
- * <button>, тому покладатися на «елемент, активний до відкриття» не можна.
- */
 export default function ShareEventButton({ event, eventDateLabel, className = '' }) {
   const { language } = useLanguage() ?? {}
   const copy = useMemo(() => getSharingCopy(language), [language])

@@ -68,8 +68,6 @@ const PRIORITY_STYLES = {
   urgent: 'bg-rose-100 text-rose-700',
 }
 
-// formatDate merges over defaults that include weekday: 'long', so the weekday
-// has to be cleared explicitly for compact timestamps.
 const ANNOUNCEMENT_DATE_OPTIONS = { weekday: undefined, day: 'numeric', month: 'short' }
 
 const CARD = 'rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/50'
@@ -256,8 +254,6 @@ export default function AdminDashboard({ event, eventDateLabel, dashboard, onNav
   const isBusy = isLoading || isRefreshing
   const isRetrying = isRefreshingEvents || isRefreshing
 
-  // While the first load is in flight there is no data yet; after a refresh the
-  // previous numbers stay on screen and the button shows the progress instead.
   const showStatsSkeleton = isLoading && !isRefreshing
   const showSessionsSkeleton = isLoading && sessions.length === 0
   const showAnnouncementsSkeleton = isLoading && announcements.length === 0

@@ -10,7 +10,6 @@ import {
   startOfDayInZone,
 } from './countdown.js'
 
-// Реальні дані сіду: 12 травня 2027, Europe/Prague, відкриття о 09:00.
 const EVENT = {
   id: 1,
   name: 'TECH FORWARD',
@@ -26,7 +25,6 @@ const SESSIONS = [
   { id: 3, event_id: 1, start_time: '2027-05-12T14:30:00+02:00', end_time: '2027-05-12T15:30:00+02:00' },
 ]
 
-// 2027-05-12T09:00:00+02:00 == 07:00Z
 const REAL_START = '2027-05-12T07:00:00.000Z'
 const REAL_END = '2027-05-12T13:30:00.000Z'
 
@@ -48,7 +46,6 @@ describe('resolveEventWindow', () => {
 
     expect(plan.ok).toBe(true)
     expect(plan.source).toBe('dates')
-    // 2027-05-12T00:00 Europe/Prague (CEST, +02:00) == 2027-05-11T22:00Z
     expect(plan.start.toISOString()).toBe('2027-05-11T22:00:00.000Z')
     expect(plan.end.toISOString()).toBe('2027-05-12T21:59:59.999Z')
   })

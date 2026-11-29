@@ -3,7 +3,6 @@ import { CalendarPlus, Clock, MapPin } from 'lucide-react'
 import { formatDuration, formatTimeRange } from '../../../services/datetime.js'
 import styles from '../agenda.module.css'
 
-/** Happening Now / Up next. Дані бере з серверного /api/sessions/now. */
 export function HappeningNow({ mode, sessions, roomsById, timezone, onOpen, onToggleFavorite, isFavorite }) {
   const copy = usePublicCopy()
   const { labels } = useLanguage()

@@ -38,8 +38,6 @@ describe('AgendaFilters — Add to calendar', () => {
   })
 
   it('лишає посилання в DOM під час збереження (регресія: не мигає)', () => {
-    // Доти AgendaPage передавав calendarUrl=null на час запиту, через що
-    // посилання розмонтовувалось на ~250 мс і поверталось під курсором.
     const { rerender } = renderFilters({ calendarBusy: false })
     expect(screen.getByRole('link', { name: /add to calendar/i })).toBeInTheDocument()
 
@@ -54,7 +52,6 @@ describe('AgendaFilters — Add to calendar', () => {
     expect(link).toHaveAttribute('aria-disabled', 'true')
     expect(link).toHaveAttribute('tabindex', '-1')
 
-    // Клік не має доходити до навігації.
     const event = new MouseEvent('click', { bubbles: true, cancelable: true })
     link.dispatchEvent(event)
     expect(event.defaultPrevented).toBe(true)

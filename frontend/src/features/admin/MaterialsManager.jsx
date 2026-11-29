@@ -30,11 +30,6 @@ const BUTTON =
 
 const MAX_URL_LENGTH = 500
 
-/**
- * Materials are not a separate API resource: they are the nullable session fields
- * `presentation_url` and `photos_url`. Every edit is therefore a full session PUT
- * built from the freshly fetched session so no unrelated field is overwritten.
- */
 const MATERIAL_FIELDS = [
   {
     field: 'presentation_url',
@@ -70,7 +65,6 @@ function isHttpUrl(value) {
   }
 }
 
-/** Only http(s) links are ever rendered or saved; anything else is treated as absent. */
 function usableUrl(value) {
   return typeof value === 'string' && isHttpUrl(value) ? value : null
 }
@@ -373,14 +367,9 @@ export default function MaterialsManager({
   useEffect(() => {
     isMounted.current = true
     return () => {
-      // A response that lands after the admin left this event is dropped instead of
-      // surfacing a success or error message for data that is no longer on screen.
       isMounted.current = false
     }
   }, [])
-
-  // The manager is mounted per event (`key` in Admin.jsx), so switching events starts
-  // from clean state and can never show another event's editor, dialog or messages.
 
   const sortedSessions = useMemo(
     () =>
@@ -412,10 +401,6 @@ export default function MaterialsManager({
   const showSkeletons = isLoading && sortedSessions.length === 0
   const isBusy = Boolean(pendingSessionId)
 
-  /**
-   * Fetches the session first so the PUT carries the current server values for every
-   * field the editor does not touch, then applies only the material patch.
-   */
   const applyMaterials = useCallback(
     async (target, patch) => {
       if (inFlight.current || !event) return false

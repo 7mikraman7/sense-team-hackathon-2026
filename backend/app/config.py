@@ -39,16 +39,13 @@ def _env_number(name: str, default, cast):
         return default
 
 
-# Environment
 ENV = os.getenv("ENV", "development").strip().lower()
 
-# Database
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
     f"sqlite:///{BASE_DIR / 'app.db'}",
 )
 
-# Дозволені origin-и для CORS. За замовчуванням — Vite dev-сервер.
 DEFAULT_CORS_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
 
 
@@ -77,35 +74,28 @@ if ENV == "production" and "CORS_ORIGINS" not in os.environ:
         "Задайте CORS_ORIGINS=https://<публічний-фронт>,... у змінних сервісу."
     )
 
-# Admin authentication
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "admin")
 JWT_SECRET = os.getenv("JWT_SECRET", "dev-only-secret-change-me-before-deploy-0123456789")
-# Обмеження спроб входу: після LOGIN_MAX_ATTEMPTS невдалих спроб з однієї IP за LOGIN_WINDOW_SECONDS -> 429
 LOGIN_MAX_ATTEMPTS = _env_number("LOGIN_MAX_ATTEMPTS", 5, int)
 LOGIN_WINDOW_SECONDS = _env_number("LOGIN_WINDOW_SECONDS", 60, int)
-# true лише якщо бекенд стоїть за reverse-proxy хостингу (тоді IP береться з X-Forwarded-For)
 TRUST_PROXY = os.getenv("TRUST_PROXY", "false").strip().lower() in ("1", "true", "yes")
 
 JWT_EXPIRE_SECONDS = _env_number("JWT_EXPIRE_SECONDS", 12 * 3600, int)
 
-# Initial data
 SEED_FILE = Path(
     os.getenv("SEED_FILE", str(BASE_DIR.parent / "data" / "techforward.json"))
 )
 
-# PERUN AI
 PERUN_API_KEY = os.getenv("PERUN_API_KEY")
 PERUN_BASE_URL = os.getenv("PERUN_BASE_URL", "").rstrip("/")
 PERUN_MODEL = os.getenv("PERUN_MODEL", "").strip() or "deepseek-v4.1-flash-1017"
 PERUN_TIMEOUT_SECONDS = _env_number("PERUN_TIMEOUT_SECONDS", 60.0, float)
 
-# AI rate limiting
 AI_MAX_REQUESTS = _env_number("AI_MAX_REQUESTS", 10, int)
 AI_WINDOW_SECONDS = _env_number("AI_WINDOW_SECONDS", 60, int)
 AI_HISTORY_MESSAGES = _env_number("AI_HISTORY_MESSAGES", 10, int)
 
-# Production security checks
 WEAK_PASSWORDS = {
     "admin",
     "password",

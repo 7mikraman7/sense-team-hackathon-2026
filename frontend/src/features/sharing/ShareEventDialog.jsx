@@ -15,23 +15,14 @@ import {
 } from './sharing.js'
 import styles from './sharing.module.css'
 
-/** Смуга фокусу всередині вікна — та сама, що в деталях сесії. */
 const FOCUSABLE =
   'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])'
 
-/** Прев'ю приблизно 200–240 px видимої площі, рендер удвічі більший — для чіткості. */
 const PREVIEW_RENDER_WIDTH = 480
-/** Експорт: 1024 × 1024 px, як вимагає завдання. */
 const EXPORT_RENDER_WIDTH = 1024
 
 const FEEDBACK_TIMEOUT_MS = 6000
 
-/**
- * Вікно «Поділитися конференцією».
- *
- * QR-код і копійована адреса беруться з того самого PUBLIC_EVENT_URL, що й у
- * адмінці та на /display, тож усі три місця ведуть на одну сторінку.
- */
 export default function ShareEventDialog({ event, eventDateLabel, onClose }) {
   const { language } = useLanguage() ?? {}
   const copy = useMemo(() => getSharingCopy(language), [language])
@@ -52,8 +43,6 @@ export default function ShareEventDialog({ event, eventDateLabel, onClose }) {
   const dateLabel =
     eventDateLabel || formatDateRange(event?.start_date, event?.end_date, event?.timezone)
 
-  /* ── QR-код ───────────────────────────────────────────────────────── */
-
   useEffect(() => {
     if (!PUBLIC_EVENT_URL) return undefined
 
@@ -72,13 +61,10 @@ export default function ShareEventDialog({ event, eventDateLabel, onClose }) {
     }
   }, [qrKey])
 
-  /* ── Фокус, Escape, блокування скролу ─────────────────────────────── */
-
   useEffect(() => {
     closeRef.current?.focus()
 
     const { overflow, paddingRight } = document.body.style
-    // Компенсуємо зниклий скролбар, щоб сторінка не «стрибала» під вікном.
     const scrollbar = window.innerWidth - document.documentElement.clientWidth
     document.body.style.overflow = 'hidden'
     if (scrollbar > 0) document.body.style.paddingRight = `${scrollbar}px`
@@ -86,7 +72,6 @@ export default function ShareEventDialog({ event, eventDateLabel, onClose }) {
     return () => {
       document.body.style.overflow = overflow
       document.body.style.paddingRight = paddingRight
-      // Повернення фокуса на кнопку «Поділитися» робить її власник (onClose).
     }
   }, [])
 
@@ -99,8 +84,6 @@ export default function ShareEventDialog({ event, eventDateLabel, onClose }) {
       }
       if (event.key !== 'Tab' || !dialogRef.current) return
 
-      // Фільтруємо за реальною «схованістю», а не за offsetParent: у jsdom
-      // він завжди null, а в браузері буває null у контейнерах із transform.
       const nodes = Array.from(dialogRef.current.querySelectorAll(FOCUSABLE)).filter(
         (node) =>
           !node.hasAttribute('hidden') &&
@@ -122,15 +105,11 @@ export default function ShareEventDialog({ event, eventDateLabel, onClose }) {
     [onClose],
   )
 
-  /* ── Автозникнення підказки про успіх/помилку ─────────────────────── */
-
   useEffect(() => {
     if (!feedback) return undefined
     const timeoutId = window.setTimeout(() => setFeedback(null), FEEDBACK_TIMEOUT_MS)
     return () => window.clearTimeout(timeoutId)
   }, [feedback])
-
-  /* ── Дії ──────────────────────────────────────────────────────────── */
 
   const handleCopy = useCallback(async () => {
     if (!PUBLIC_EVENT_URL) return
@@ -144,7 +123,6 @@ export default function ShareEventDialog({ event, eventDateLabel, onClose }) {
       await clipboard.writeText(PUBLIC_EVENT_URL)
       setFeedback({ tone: 'success', message: copy.copied })
     } catch {
-      // Адреса лишається виділюваною вручну — тому це не глухий кут.
       setFeedback({ tone: 'error', message: copy.copyFailed })
     }
   }, [copy])
@@ -178,7 +156,6 @@ export default function ShareEventDialog({ event, eventDateLabel, onClose }) {
         }),
       )
     } catch (error) {
-      // Скасування користувачем — не помилка, підказку не показуємо.
       if (isShareCanceled(error)) return
       setFeedback({ tone: 'error', message: copy.nativeShareFailed })
     }
@@ -188,8 +165,6 @@ export default function ShareEventDialog({ event, eventDateLabel, onClose }) {
     setQr({ status: 'loading', dataUrl: null })
     setQrKey((key) => key + 1)
   }, [])
-
-  /* ── Розмітка ─────────────────────────────────────────────────────── */
 
   const nativeShare = canUseNativeShare()
   const feedbackClass =
@@ -203,7 +178,6 @@ export default function ShareEventDialog({ event, eventDateLabel, onClose }) {
     <div
       className={styles.backdrop}
       onMouseDown={(pointerEvent) => {
-        // Закриття кліком по фону — лише якщо натиснули саме на нього.
         if (pointerEvent.target === pointerEvent.currentTarget) onClose()
       }}
     >
@@ -271,7 +245,6 @@ export default function ShareEventDialog({ event, eventDateLabel, onClose }) {
 
               <div className={styles.qrSide}>
                 <p className={styles.urlLabel}>{copy.urlLabel}</p>
-                {/* readOnly, щоб адресу можна було виділити й скопіювати вручну. */}
                 <input
                   className={styles.url}
                   type="text"

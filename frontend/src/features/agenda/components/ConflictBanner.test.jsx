@@ -18,8 +18,6 @@ describe('ConflictBanner', () => {
   })
 
   it('показує кожну сесію з її власним часом, а не один спільний', () => {
-    // Регресія: баннер друкував "both 13:00 — 14:15" для пари,
-    // де друга сесія починається о 13:30.
     const a = session(7, 'Workshop: Prototype a Session Finder', '13:00', '14:15')
     const b = session(8, 'Designing for International Audiences', '13:30', '14:15')
     render(
@@ -28,10 +26,8 @@ describe('ConflictBanner', () => {
 
     expect(screen.getByText('Workshop: Prototype a Session Finder')).toBeInTheDocument()
     expect(screen.getByText('Designing for International Audiences')).toBeInTheDocument()
-    // Обидва часові проміжки присутні окремо.
     expect(screen.getByText(/13:00 — 14:15/)).toBeInTheDocument()
     expect(screen.getByText(/13:30 — 14:15/)).toBeInTheDocument()
-    // Слова "both" із хибним єдиним часом більше немає.
     expect(screen.queryByText(/both/)).not.toBeInTheDocument()
   })
 

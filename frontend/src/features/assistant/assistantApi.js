@@ -1,18 +1,9 @@
-/**
- * HTTP-клієнт AI-асистента. Контракт: docs/api.md → POST /api/ai/chat.
- *
- * Використовує спільний request() зі services/api.js, тому мережеві збої
- * перетворюються на ApiError(code: 'network_error'), а помилки API — на
- * ApiError зі status і code (too_many_requests / ai_upstream_error / ai_unavailable).
- */
 import { request, unwrap } from '../../services/api.js'
 
 export const AI_CHAT_PATH = '/api/ai/chat'
 
-/** Максимальна довжина повідомлення — як у бекенді (ChatRequest.message). */
 export const AI_MAX_MESSAGE_LENGTH = 4000
 
-/** Коди помилок, які показуємо користувачу по-різному. */
 export const AI_ERROR_CODES = Object.freeze({
   RATE_LIMIT: 'too_many_requests',
   UPSTREAM: 'ai_upstream_error',
@@ -20,13 +11,6 @@ export const AI_ERROR_CODES = Object.freeze({
   NETWORK: 'network_error',
 })
 
-/**
- * Надсилає повідомлення асистенту.
- *
- * @param {string} message текст користувача
- * @param {{history?: Array<{role: 'user'|'assistant', content: string}>, signal?: AbortSignal}} [options]
- * @returns {Promise<string>} текст відповіді асистента
- */
 export async function sendChatMessage(message, { history = [], signal } = {}) {
   const text = typeof message === 'string' ? message.trim() : ''
   if (!text) throw new TypeError('A message is required.')
@@ -49,11 +33,6 @@ export async function sendChatMessage(message, { history = [], signal } = {}) {
   return reply
 }
 
-/**
- * Готове до показу повідомлення для помилки. Ніколи не розкриває деталі провайдера.
- * @param {unknown} error
- * @returns {{title: string, message: string, canRetry: boolean}}
- */
 export function describeAiError(error) {
   const status = error?.status
   const code = error?.code

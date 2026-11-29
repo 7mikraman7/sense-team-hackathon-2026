@@ -2,12 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { request, unwrap, unwrapList } from '../../services/api.js'
 import { getRooms, getSessions, getSpeakers } from '../../services/schedule.js'
 
-/** Період автоматичного оновлення даних екрана. */
 export const REFRESH_INTERVAL_MS = 15000
 
 const EMPTY = []
 
-/** `?event=` приймає лише додатні цілі id; усе інше — як у публічного застосунку. */
 export function parseEventId(raw) {
   if (typeof raw !== 'string' || !/^\d{1,9}$/.test(raw.trim())) return null
   const id = Number(raw.trim())
@@ -22,10 +20,6 @@ function getAnnouncements(eventId, { signal } = {}) {
   return request('/api/announcements', { params: { event_id: eventId }, signal }).then(unwrapList)
 }
 
-/**
- * Один знімок даних екрана. Помилка окремого ресурсу не валить решту:
- * екран має лишатися корисним навіть коли частина API недоступна.
- */
 async function fetchDisplayData(eventId, { signal }) {
   const [eventResult, rooms, speakers, sessions, announcements] = await Promise.all([
     getEvent(eventId, { signal }).then(
@@ -65,7 +59,6 @@ async function fetchDisplayData(eventId, { signal }) {
     announcements.error && { resource: 'announcements', error: announcements.error },
   ].filter(Boolean)
 
-  // Мережа впала, якщо не відповів жоден ресурс (частковий збій — інша ситуація).
   const offline = Boolean(
     eventResult.error && rooms.error && sessions.error && announcements.error,
   )
@@ -86,15 +79,6 @@ async function fetchDisplayData(eventId, { signal }) {
   }
 }
 
-/**
- * Дані екрана з оновленням кожні 15 секунд.
- *
- * Гарантії:
- * - одночасно виконується щонайбільше один запит (перекриття неможливе);
- * - відповідь застарілого запуску не перезаписує новішу (перевірка покоління);
- * - останні успішні дані лишаються на екрані, якщо мережа тимчасово впала;
- * - таймер і запити скасовуються при виході зі сторінки.
- */
 export function useDisplayData(eventId) {
   const [snapshot, setSnapshot] = useState(null)
   const [status, setStatus] = useState({
@@ -131,7 +115,6 @@ export function useDisplayData(eventId) {
         if (!mountedRef.current || generation !== generationRef.current) return
 
         setSnapshot((previous) => {
-          // Частковий або повний збій не має затирати вже показані дані.
           const keepPrevious = (data.partial || data.offline) && previous
           if (!keepPrevious) return data
           const merged = {
@@ -158,7 +141,6 @@ export function useDisplayData(eventId) {
       } catch (error) {
         if (error.name === 'AbortError' || !mountedRef.current) return
         if (generation !== generationRef.current) return
-        // Дані не обнуляємо: екран продовжує працювати на останньому успішному знімку.
         setStatus((current) => ({
           isLoading: false,
           isRefreshing: false,

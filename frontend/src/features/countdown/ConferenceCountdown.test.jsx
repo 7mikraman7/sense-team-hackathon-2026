@@ -6,7 +6,6 @@ import ConferenceCountdown from './ConferenceCountdown.jsx'
 import { describeRemaining } from './countdown.js'
 import { pluralForm } from './countdownCopy.js'
 
-// Реальні дані сіду: 12 травня 2027, Europe/Prague, відкриття о 09:00.
 const EVENT = {
   id: 1,
   name: 'TECH FORWARD',
@@ -21,7 +20,6 @@ const SESSIONS = [
   { id: 3, event_id: 1, start_time: '2027-05-12T14:30:00+02:00', end_time: '2027-05-12T15:30:00+02:00' },
 ]
 
-// Точні межі з сесій.
 const START = '2027-05-12T07:00:00.000Z'
 const END = '2027-05-12T13:30:00.000Z'
 
@@ -34,16 +32,10 @@ const EXPECTED = {
   ru: { label: 'До старта осталось', units: ['Дни', 'Часы', 'Минуты', 'Секунды'] },
 }
 
-/** Провайдер + важіль перемикання мови, як у LanguageSelect на сторінці. */
 function LanguageHarness({ children }) {
   return <LanguageProvider>{children}</LanguageProvider>
 }
 
-/**
- * jsdom у цьому проєкті не має робочого localStorage (сторінка без origin),
- * а LanguageProvider свідомо обгортає доступ у try/catch. Для тестів мови
- * підставляємо сховище в пам'яті, щоб перевірити наявний механізм збереження.
- */
 function installMemoryStorage() {
   const store = new Map()
   const storage = {
@@ -110,7 +102,6 @@ describe('ConferenceCountdown — мови', () => {
       for (const unit of EXPECTED[language].units) {
         expect(within(container).getByText(unit)).toBeInTheDocument()
       }
-      // Жоден словник не повинен давати undefined/NaN у розмітці.
       expect(container.textContent).not.toMatch(/undefined|NaN/)
     })
   }
@@ -159,7 +150,6 @@ describe('ConferenceCountdown — мови', () => {
   })
 
   it('перемикання мови оновлює текст і не перезапускає таймер', () => {
-    // Справжній контекст провайдера + кнопка, як у LanguageSelect.
     function Switcher() {
       const { setLanguage } = useLanguage()
       return (
@@ -187,7 +177,6 @@ describe('ConferenceCountdown — мови', () => {
 
     expect(screen.getByText(EXPECTED.uk.label)).toBeInTheDocument()
     expect(screen.queryByText(EXPECTED.en.label)).not.toBeInTheDocument()
-    // Той самий вузол і та сама ціль старту — компонент не перемонтовувався.
     expect(container.querySelector('[data-countdown-state]')).toBe(root)
     expect(container.querySelector('[data-countdown-start]')).toHaveAttribute(
       'data-countdown-start',

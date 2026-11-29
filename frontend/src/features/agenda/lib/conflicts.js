@@ -1,10 +1,5 @@
 import { parseDate } from '../../../services/datetime.js'
 
-/**
- * Правило з docs/api.md: сесії перетинаються, якщо
- * a.start < b.end && b.start < a.end. Сесія, що починається рівно тоді,
- * коли інша закінчується, сумісна.
- */
 export function overlaps(a, b) {
   const aStart = parseDate(a.start_time)
   const aEnd = parseDate(a.end_time)
@@ -14,7 +9,6 @@ export function overlaps(a, b) {
   return aStart < bEnd && bStart < aEnd
 }
 
-/** Усі пари сесій, що перетинаються. Кожна пара один раз, a.id < b.id. */
 export function findConflicts(sessions) {
   const sorted = [...sessions].sort((x, y) => x.id - y.id)
   const pairs = []
@@ -28,7 +22,6 @@ export function findConflicts(sessions) {
   return pairs
 }
 
-/** Множина id сесій, які конфліктують з іншими обраними. */
 export function conflictSessionIds(sessions) {
   const ids = new Set()
   for (const pair of findConflicts(sessions)) {
@@ -38,7 +31,6 @@ export function conflictSessionIds(sessions) {
   return ids
 }
 
-/** Конфліктуючі сесії для однієї сесії. */
 export function conflictsFor(session, sessions) {
   if (!session) return []
   return sessions.filter((other) => other.id !== session.id && overlaps(session, other))

@@ -39,7 +39,7 @@ def make_engine(url: str):
     if url.startswith("sqlite"):
 
         @event.listens_for(engine, "connect")
-        def _fk_pragma(dbapi_conn, _):  # увімкнути зовнішні ключі в SQLite
+        def _fk_pragma(dbapi_conn, _):
             cur = dbapi_conn.cursor()
             cur.execute("PRAGMA foreign_keys=ON")
             cur.close()

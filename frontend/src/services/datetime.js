@@ -1,16 +1,5 @@
-/**
- * Форматування дат/часу в часовому поясі заходу.
- * Час із бекенду приходить як ISO 8601 з offset (2027-05-12T09:00:00+02:00),
- * тому момент часу однозначний. Дати без часу (start_date/end_date) не можна
- * парсити як UTC-опівніч — інакше в західних поясах з'їжджає день.
- */
-
 const formatterCache = new Map()
 
-/**
- * Мова відображення дат. Адмінка та /display її не чіпають і лишаються 'en-GB';
- * публічні сторінки виставляють її через LanguageProvider (setDateLocale).
- */
 const DEFAULT_LOCALE = 'en-GB'
 let activeLocale = DEFAULT_LOCALE
 
@@ -32,7 +21,6 @@ function getFormatter(options) {
   return formatter
 }
 
-/** Одиниці часу та «Starts in» для кожної мови (за першими двома літерами локалі). */
 const UNITS = {
   en: { min: 'min', hour: 'h', startsIn: 'Starts in' },
   sk: { min: 'min', hour: 'h', startsIn: 'Začína o' },
@@ -61,8 +49,6 @@ export function isDateOnly(value) {
 export function parseDate(value) {
   if (!value) return null
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value
-  // Дата без часу: фіксуємо полудень UTC і форматуємо з timeZone: 'UTC',
-  // щоб календарна дата не залежала від поясу браузера.
   const source = isDateOnly(value) ? `${value}T12:00:00Z` : value
   const date = new Date(source)
   return Number.isNaN(date.getTime()) ? null : date
@@ -112,7 +98,6 @@ export function formatDateRange(startValue, endValue, timeZone) {
   return `${start} — ${end}`
 }
 
-/** Ключ для групування за календарним днем у поясі заходу (YYYY-MM-DD). */
 export function dayKey(value, timeZone) {
   const date = parseDate(value)
   if (!date) return ''
@@ -143,12 +128,6 @@ export function isLive(session, now = new Date()) {
   return start <= now && now < end
 }
 
-/**
- * Відлік до початку: "Starts in 12 min", "Starts in 2 h 5 min".
- * Округлення вгору, щоб за 30 секунд до початку не показувати "0 min".
- * Далі ніж за добу відлік не має сенсу — краще показати дату, тому '' .
- * Для сесії, що вже почалася (або без часу), теж '' .
- */
 export function countdown(startValue, now = new Date()) {
   const start = parseDate(startValue)
   if (!start) return ''

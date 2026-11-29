@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getNextSlot, liveOrNext, withNextUp } from './sessions.js'
 
-/** Сесія у форматі API, відсортована за start_time, як віддає бекенд. */
 function session(id, start, end) {
   return {
     id,
@@ -13,7 +12,6 @@ function session(id, start, end) {
 
 const at = (iso) => new Date(iso)
 
-// Розклад як у seed-файлі: паралельні 10:00, далі 13:00 і 13:30.
 const schedule = [
   session(1, '09:00', '09:45'),
   session(2, '10:00', '10:45'),
@@ -65,7 +63,6 @@ describe('withNextUp', () => {
   })
 
   it('бере найближчу наступну, а не першу в списку', () => {
-    // 13:00-14:15 і 13:30-14:15: о 13:10 іде лише 7, наступна — 8.
     const { live, next } = withNextUp(schedule, at('2027-05-12T13:10:00+02:00'))
     expect(live.map((s) => s.id)).toEqual([7])
     expect(next.id).toBe(8)

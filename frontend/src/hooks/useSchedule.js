@@ -2,13 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { EVENT_ID } from '../services/api.js'
 import { loadSchedule } from '../services/schedule.js'
 
-/**
- * Спільне завантаження розкладу. Використовується сторінкою Agenda
- * і може використовуватись головною сторінкою.
- *
- * @param {number} [eventId]
- * @returns {{schedule: object|null, error: Error|null, isLoading: boolean, refresh: () => void}}
- */
 export function useSchedule(eventId = EVENT_ID) {
   const [schedule, setSchedule] = useState(null)
   const [error, setError] = useState(null)

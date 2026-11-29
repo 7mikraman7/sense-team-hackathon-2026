@@ -17,7 +17,6 @@ const EVENT = {
 
 const DATE_LABEL = 'Wednesday 12 May'
 
-/** Мова інтерфейсу з LanguageProvider — так само, як її бачить компонент. */
 function renderShare({ language = 'en' } = {}) {
   if (language !== 'en') localStorage.setItem('tech-forward-language', language)
 
@@ -28,7 +27,6 @@ function renderShare({ language = 'en' } = {}) {
   )
 }
 
-/** Вікно завжди монтується лише після кліку — саме це й перевіряємо. */
 async function openDialog() {
   fireEvent.click(screen.getByRole('button', { name: getSharingCopy('en').shareEvent }))
   return screen.findByRole('dialog')
@@ -44,8 +42,6 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/* ── Кнопка ─────────────────────────────────────────────────────────── */
-
 describe('ShareEventButton', () => {
   it('renders the share button without opening the dialog', () => {
     renderShare()
@@ -54,7 +50,6 @@ describe('ShareEventButton', () => {
     expect(button).toBeInTheDocument()
     expect(button).toHaveAttribute('aria-haspopup', 'dialog')
     expect(button).toHaveAttribute('aria-expanded', 'false')
-    // Вікно не повинно існувати до кліку.
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
@@ -66,7 +61,6 @@ describe('ShareEventButton', () => {
     expect(within(dialog).getByText('TECH FORWARD')).toBeInTheDocument()
     expect(within(dialog).getByText(/Wednesday 12 May/)).toBeInTheDocument()
 
-    // Рівно одне вікно: дублікат зламав би фокус-пастку.
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'Share event' })).toHaveAttribute(
       'aria-expanded',
@@ -103,11 +97,9 @@ describe('ShareEventButton', () => {
     renderShare()
     const dialog = await openDialog()
 
-    // Клік усередині вікна не закриває.
     fireEvent.mouseDown(dialog)
     expect(screen.getByRole('dialog')).toBeInTheDocument()
 
-    // Клік по фону — закриває.
     fireEvent.mouseDown(screen.getByRole('dialog').parentElement)
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
@@ -125,30 +117,24 @@ describe('ShareEventButton', () => {
     renderShare()
     const dialog = await openDialog()
 
-    // Початковий фокус — на кнопці закриття (першому елементі вікна).
     expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Close' }))
 
-    // У jsdom offsetParent завжди null, тому елементи шукаємо за DOM-порядком.
     const focusables = Array.from(
       dialog.querySelectorAll('button:not([disabled]), input, [href]'),
     )
     expect(focusables.length).toBeGreaterThan(1)
     expect(focusables[0]).toBe(within(dialog).getByRole('button', { name: 'Close' }))
 
-    // Tab з останнього елемента загортається на перший.
     const last = focusables[focusables.length - 1]
     last.focus()
     fireEvent.keyDown(dialog, { key: 'Tab' })
     expect(document.activeElement).toBe(focusables[0])
 
-    // Shift+Tab з першого — на останній.
     focusables[0].focus()
     fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true })
     expect(document.activeElement).toBe(last)
   })
 })
-
-/* ── QR-код ─────────────────────────────────────────────────────────── */
 
 describe('QR code', () => {
   it('renders a QR image whose alt text names the public URL', async () => {
@@ -196,8 +182,6 @@ describe('QR code', () => {
   })
 })
 
-/* ── Копіювання ─────────────────────────────────────────────────────── */
-
 describe('Copy link', () => {
   it('copies the resolved public URL and announces success', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
@@ -223,7 +207,6 @@ describe('Copy link', () => {
       await within(dialog).findByText(/Could not copy automatically/),
     ).toBeInTheDocument()
     expect(within(dialog).queryByText('Link copied.')).not.toBeInTheDocument()
-    // Ручне копіювання лишається можливим.
     expect(within(dialog).getByLabelText('Public event URL')).toHaveValue(PUBLIC_EVENT_URL)
   })
 
@@ -237,8 +220,6 @@ describe('Copy link', () => {
     expect(await within(dialog).findByText(/Could not copy automatically/)).toBeInTheDocument()
   })
 })
-
-/* ── Завантаження PNG ───────────────────────────────────────────────── */
 
 describe('Download QR code', () => {
   it('downloads a PNG named after the event with a 1024px render', async () => {
@@ -256,7 +237,6 @@ describe('Download QR code', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Download QR code' }))
 
     await waitFor(() => expect(click).toHaveBeenCalled())
-    // Останній виклик — експорт; ширина 1024 із qrOptions.
     const exportCall = spy.mock.calls[spy.mock.calls.length - 1]
     expect(exportCall[0]).toBe(PUBLIC_EVENT_URL)
     expect(exportCall[1]).toMatchObject({ width: 1024, margin: 4, errorCorrectionLevel: 'M' })
@@ -276,8 +256,6 @@ describe('Download QR code', () => {
     ).toBeInTheDocument()
   })
 })
-
-/* ── Нативне «Поділитися» ───────────────────────────────────────────── */
 
 describe('Native share', () => {
   it('is hidden when the Web Share API is unavailable', async () => {
@@ -312,13 +290,10 @@ describe('Native share', () => {
     const dialog = await openDialog()
     fireEvent.click(await within(dialog).findByRole('button', { name: 'Share…' }))
 
-    // Жодної помилки на екрані.
     await waitFor(() => expect(screen.getByRole('dialog')).toBeInTheDocument())
     expect(within(dialog).queryByText(/Sharing is not available/)).not.toBeInTheDocument()
   })
 })
-
-/* ── Мови та теми ───────────────────────────────────────────────────── */
 
 describe('Localization', () => {
   it.each(SHARING_LANGUAGES)('renders every sharing string in "%s"', async (language) => {
@@ -362,7 +337,6 @@ describe('Localization', () => {
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('heading', { name: 'Share this conference' })).toBeInTheDocument()
 
-    // Той самий вузол після зміни мови: вікно не перемонтовується.
     expect(screen.getByRole('dialog')).toBe(dialog)
   })
 })
@@ -374,20 +348,15 @@ describe('Theme compatibility', () => {
     const dialog = await openDialog()
 
     expect(dialog).toBeInTheDocument()
-    // Вікно користується змінними --tf-* і не чіпає тему документа.
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
   })
 })
 
-/* ── Чисті помічники ────────────────────────────────────────────────── */
-
 describe('sharing helpers', () => {
   it('sanitizes the QR file name', () => {
     expect(buildQrFileName('TECH FORWARD')).toBe('tech-forward-qr.png')
-    // Шляхи, роздільники й пунктуація не потрапляють в ім'я файлу.
     expect(buildQrFileName('  ../Conference: 2027!! ')).toBe('conference-2027-qr.png')
     expect(buildQrFileName('../../etc/passwd')).toBe('etc-passwd-qr.png')
-    // Діакритика знімається, а не ріжеться на підкреслення.
     expect(buildQrFileName('Špeciálne Ženy')).toBe('specialne-zeny-qr.png')
     expect(buildQrFileName('Technické Fórum 2027')).toBe('technicke-forum-2027-qr.png')
     expect(buildQrFileName(null)).toBe('senseevent-qr.png')

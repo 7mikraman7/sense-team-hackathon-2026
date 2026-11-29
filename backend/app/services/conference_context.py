@@ -20,7 +20,6 @@ from .. import models
 
 logger = logging.getLogger("app.ai.context")
 
-# Межі, щоб системний промпт не розрісся на великій базі.
 MAX_SESSIONS = 200
 MAX_DESCRIPTION_CHARS = 600
 MAX_BIO_CHARS = 300
@@ -158,7 +157,6 @@ def build_conference_context(
         )
     )
 
-    # Один JOIN: сесія + зал + подія + спікер (спікер необов'язковий).
     rows = list(
         db.execute(
             select(models.Session, models.Room, models.Speaker)

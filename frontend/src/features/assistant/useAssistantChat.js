@@ -1,18 +1,11 @@
 import { useCallback, useRef, useState } from 'react'
 import { sendChatMessage } from './assistantApi.js'
 
-/** Скільки останніх реплік тримаємо в історії для контексту діалогу. */
 export const HISTORY_LIMIT = 10
 
 let nextId = 1
 const newMessage = (role, content) => ({ id: nextId++, role, content })
 
-/**
- * Стан діалогу з AI-асистентом: повідомлення, індикатор очікування, помилка.
- *
- * `send()` не кидає винятків — помилка зберігається в стані, щоб компонент
- * показав її у своєму оформленні. `retry()` повторює останнє запитання.
- */
 export function useAssistantChat() {
   const [messages, setMessages] = useState([])
   const [isSending, setIsSending] = useState(false)
@@ -45,8 +38,6 @@ export function useAssistantChat() {
     } catch (err) {
       if (err?.name === 'AbortError' || controller.signal.aborted) return
       setError(err)
-      // Прибираємо повідомлення користувача, яке не отримало відповіді,
-      // щоб retry() не дублював його в історії.
       setMessages((current) => current.slice(0, -1))
     } finally {
       controllerRef.current = null

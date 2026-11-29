@@ -18,7 +18,6 @@ function readLanguage() {
 
 export function LanguageProvider({ children }) {
   const [language, setLanguage] = useState(readLanguage)
-  // Дати/час форматуються під мову ще до рендеру дочірніх компонентів.
   setDateLocale(localeFor(language))
 
   useEffect(() => () => setDateLocale('en-GB'), [])

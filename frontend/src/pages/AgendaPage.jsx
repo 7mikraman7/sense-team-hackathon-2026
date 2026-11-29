@@ -71,7 +71,6 @@ export default function AgendaPage() {
   const now = useNow()
   usePublicTheme()
 
-  // Стабільні значення для залежностей хуків (schedule спочатку null).
   const sessions = schedule?.sessions ?? EMPTY
   const rooms = schedule?.rooms ?? EMPTY
   const roomsById = schedule?.roomsById
@@ -87,7 +86,6 @@ export default function AgendaPage() {
     [sessions, favoriteIds],
   )
 
-  // Конфлікти рахуємо локально тим самим правилом, що й сервер.
   const conflictPairs = useMemo(() => findConflicts(favoriteSessions), [favoriteSessions])
   const clashIds = useMemo(() => conflictSessionIds(favoriteSessions), [favoriteSessions])
 

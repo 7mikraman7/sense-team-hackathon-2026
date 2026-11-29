@@ -14,7 +14,6 @@ const EXPORT_RENDER_WIDTH = 1024
 
 const FEEDBACK_TIMEOUT_MS = 6000
 
-/** `TECH FORWARD` -> `tech-forward-qr.png`; falls back to a generic, safe name. */
 function buildQrFileName(eventName) {
   const base = String(eventName ?? '')
     .normalize('NFKD')
@@ -28,11 +27,6 @@ function buildQrFileName(eventName) {
   return `${base || 'senseevent'}-qr.png`
 }
 
-/**
- * Event sharing card for the admin dashboard: a scannable QR code for the public
- * conference site plus copy and PNG export actions. The preview, the exported PNG
- * and the copy action all use the same resolved URL.
- */
 export default function EventSharing({ event, eventDateLabel }) {
   const [qrRequestKey, setQrRequestKey] = useState(0)
   const [qr, setQr] = useState(() =>

@@ -10,15 +10,6 @@ const UNITS = ['days', 'hours', 'minutes', 'seconds']
 
 const pad2 = (value) => String(value).padStart(2, '0')
 
-/**
- * Поточний момент для відліку.
- *
- * Час завжди читається з Date.now(), а не накопичується лічильником, тож після
- * призупинення вкладки наступний тік одразу показує правдиве значення.
- * Додатково пересинхронізуємось, коли вкладка знову стає видимою.
- *
- * Залежність лише від `active`: перемикання мови не перезапускає таймер.
- */
 function useCountdownNow(active) {
   const [now, setNow] = useState(() => new Date())
 
@@ -28,7 +19,6 @@ function useCountdownNow(active) {
     let timer
     let cancelled = false
 
-    // Наступний тік ставимо на межу секунди, щоб цифри не смикалися.
     function schedule() {
       timer = window.setTimeout(tick, TICK_MS - (Date.now() % TICK_MS))
     }
@@ -63,7 +53,6 @@ function useCountdownNow(active) {
   return now
 }
 
-/** Плитки значень: цифри приховані від скрінрідера, опис лежить окремо. */
 function Tiles({ parts, unitLabels }) {
   return (
     <ul className={styles.tiles} aria-hidden="true">
@@ -79,24 +68,6 @@ function Tiles({ parts, unitLabels }) {
   )
 }
 
-/**
- * Відлік до старту конференції для hero-секції головної сторінки.
- *
- * Компонент самодостатній: отримує вже завантажені event і sessions, тому
- * жодних додаткових запитів не робить, а секундний тік перемальовує лише його.
- *
- * Мова береться з наявного LanguageProvider через useLanguage(). Поза
- * провайдером (наприклад, у тестах окремого компонента) контекст порожній,
- * і тоді використовується англійська — власного стану мови тут немає.
- *
- * Пропси:
- * - labels: часткове перекриття словника активної мови;
- * - className: додатковий клас; зовнішні CSS-змінні --cd-* перекривають усі
- *   кольори без правок модуля стилів;
- * - isLoading: поки розклад вантажиться, точний відлік за самими лише датами
- *   не показуємо, щоб не обіцяти час, який ще може уточнитися;
- * - now: фіксований момент (демо-режим і тести) замість живого таймера.
- */
 export default function ConferenceCountdown({
   event,
   sessions,
@@ -108,13 +79,10 @@ export default function ConferenceCountdown({
   const language = useLanguage()?.language ?? DEFAULT_COUNTDOWN_LANGUAGE
   const copy = { ...getCountdownCopy(language), ...labels }
 
-  // Без start_date рахувати нема від чого, тож таймер не запускаємо взагалі.
   const liveNow = useCountdownNow(Boolean(event?.start_date) && !fixedNow)
   const view = getCountdownView({ event, sessions, now: fixedNow ?? liveNow, language })
   const root = [styles.countdown, className].filter(Boolean).join(' ')
 
-  // Сесії ще вантажаться: межі відомі лише з календарних дат, а вони дають
-  // добу замість реального часу відкриття — точний відлік був би неправдою.
   if (isLoading && view.source !== 'sessions') {
     return (
       <div className={root} data-countdown-state="pending">
@@ -128,7 +96,6 @@ export default function ConferenceCountdown({
   }
 
   if (view.status === 'unknown') {
-    // Нейтральний варіант: краще нічого не обіцяти, ніж вигадати дату.
     return (
       <div className={root} data-countdown-state="unknown">
         <p className={styles.label}>
@@ -179,10 +146,6 @@ export default function ConferenceCountdown({
         {copy.beforeLabel}
       </p>
       <Tiles parts={view.parts} unitLabels={copy.unit} />
-      {/*
-        Один опис замість щосекундних цифр. aria-live="off" означає, що
-        значення зчитується скрінрідером на вимогу, а не безперервно.
-      */}
       <span className="sr-only" aria-live="off">
         {view.description}
       </span>

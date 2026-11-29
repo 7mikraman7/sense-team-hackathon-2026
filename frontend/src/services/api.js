@@ -1,14 +1,7 @@
-/**
- * Єдина точка HTTP для всього фронтенду.
- * Контракт: docs/api.md — {"data": ...}, {"data": [...], "count": N}, {"error": {code, message}}.
- */
-
 const RAW_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8001'
 
-/** Базова адреса API без хвостового слеша. */
 export const API_BASE_URL = RAW_BASE.replace(/\/+$/, '')
 
-/** id заходу за замовчуванням (спільний датасет: TECH FORWARD = 1). */
 export const EVENT_ID = Number(import.meta.env.VITE_EVENT_ID || 1)
 
 export class ApiError extends Error {
@@ -32,11 +25,6 @@ export function buildUrl(path, params) {
   return url.toString()
 }
 
-/**
- * Виконує запит і повертає розібране тіло (або null для 204).
- * Мережеві збої перетворюються на ApiError(code: 'network_error'),
- * скасування (AbortError) пробрасывается як є, щоб його можна було відрізнити.
- */
 export async function request(path, { method = 'GET', params, body, signal, headers } = {}) {
   const init = { method, signal, headers: { Accept: 'application/json', ...headers } }
   if (body !== undefined) {
@@ -78,12 +66,10 @@ export async function request(path, { method = 'GET', params, body, signal, head
   return payload
 }
 
-/** Один запис: {data: {...}} -> {...}. */
 export function unwrap(payload) {
   return payload && 'data' in payload ? payload.data : null
 }
 
-/** Список: {data: [...], count: N} -> [...]. */
 export function unwrapList(payload) {
   if (!payload || !Array.isArray(payload.data)) return []
   return payload.data

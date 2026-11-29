@@ -1,14 +1,3 @@
-/**
- * Переклади публічного вікна «Поділитися конференцією».
- *
- * Словник окремий, а не в i18n/dictionaries.js, з тієї ж причини, що й
- * countdownCopy.js: потрібні всі вісім мов, які підтримує публічний інтерфейс,
- * тоді як dictionaries.js містить лише короткі підписи навігації.
- *
- * Власного стану мови тут немає: активна мова приходить із наявного
- * LanguageProvider (src/i18n) через useLanguage().
- */
-
 export const SHARING_LANGUAGES = ['en', 'sk', 'uk', 'ru', 'cs', 'de', 'fr', 'pl']
 
 export const DEFAULT_SHARING_LANGUAGE = 'en'
@@ -208,12 +197,10 @@ export const sharingCopy = {
   },
 }
 
-/** Мова без власного словника отримує англійські підписи, а не порожнечу. */
 export function getSharingCopy(language) {
   return sharingCopy[language] ?? sharingCopy[DEFAULT_SHARING_LANGUAGE]
 }
 
-/** Підставляє `{key}` у рядок; невідомі плейсхолдери лишаються як є. */
 export function interpolate(template, values = {}) {
   return String(template).replace(/\{(\w+)\}/g, (match, key) =>
     Object.hasOwn(values, key) ? String(values[key]) : match,
