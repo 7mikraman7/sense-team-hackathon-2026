@@ -25,7 +25,6 @@ import './App.css'
 
 const demoTime = import.meta.env.VITE_DEMO_TIME || undefined
 
-/** Стабільна порожня колекція: інакше кожен рендер створює новий масив і ламає useMemo. */
 const EMPTY = []
 
 function loadLiveSessions(signal) {
@@ -76,7 +75,6 @@ function useHomeFeed(load, interval) {
 function SectionStatus({ isLoading, error, empty, label, emptyMessage, retry }) {
   const { labels, language } = useLanguage()
   const copy = usePublicCopy()
-  // Англійською лишаємо точну назву розділу, в інших мовах — загальне повідомлення.
   const english = language === 'en'
   if (isLoading) return <p className="hint" role="status">{english ? `Loading ${label}…` : copy('Loading…')}</p>
   if (error) {
@@ -95,7 +93,6 @@ function SessionRow({ session, schedule, children }) {
   const room = schedule?.roomsById.get(session.room_id)?.name
   const speaker = schedule?.speakersById.get(session.speaker_id)?.name
   const timezone = schedule?.event?.timezone
-  // Session timestamps already carry the event's local time and offset.
   const time = timezone
     ? formatTimeRange(session.start_time, session.end_time, timezone)
     : `${session.start_time.slice(11, 16)} - ${session.end_time.slice(11, 16)}`
@@ -113,7 +110,6 @@ function SessionRow({ session, schedule, children }) {
   )
 }
 
-/** Найближча наступна сесія: зал, час і скільки лишилося до початку. */
 function NextUpRow({ session, schedule, now }) {
   const copy = usePublicCopy()
   const { labels } = useLanguage()
@@ -144,8 +140,6 @@ export default function App() {
   const { schedule, error, isLoading, refresh } = useSchedule()
   const live = useHomeFeed(loadLiveSessions, demoTime ? undefined : 60000)
   const announcements = useHomeFeed(loadAnnouncements, 60000)
-  // Той самий серверний список обраного, що й на /agenda (services/favorites.js),
-  // інакше «Мій день» на головній і на /agenda показував різні набори.
   const { favoriteIds, toggle, error: favoriteError } = useFavorites()
   const [personal, setPersonal] = useState(false)
   usePublicTheme()
@@ -160,14 +154,10 @@ export default function App() {
     () => sessions.filter(session => favoriteIds.has(session.id)),
     [sessions, favoriteIds],
   )
-  // Конфлікти показуємо, а не приховуємо: те саме правило, що на /agenda.
   const conflictPairs = useMemo(() => findConflicts(favoriteSessions), [favoriteSessions])
   const timezone = schedule?.timezone || 'UTC'
   const visibleSessions = personal ? favoriteSessions : sessions
 
-  // "Happening Now" = те, що триває зараз (з сервера) + найближча наступна.
-  // У демо-режимі "зараз" беремо з VITE_DEMO_TIME, інакше відлік і вибір
-  // наступної сесії рахувалися б від реальної дати, а не від часу демо.
   const nextUp = useMemo(() => {
     const moment = demoTime ? new Date(demoTime) : now
     const liveIds = new Set(live.items.map(session => session.id))

@@ -1,10 +1,3 @@
-/* Публічне вікно «Поділитися конференцією».
-   Кольори — лише через спільні змінні --tf-* із index.css, тому світла й
-   темна теми працюють без окремих правил. */
-
-/* Спільні метрики обох кнопок hero: однакова висота, падінги, радіус і
-   типографіка, тому центри збігаються без ручних піксельних зсувів.
-   .action — глобальний клас із App.css, тому :global(). */
 .trigger,
 .heroActions :global(.action) {
   display: inline-flex;
@@ -14,7 +7,6 @@
   box-sizing: border-box;
   min-height: 48px;
   padding: 12px 20px;
-  /* Рамка однакової ширини в обох кнопок — інакше різна висота контенту. */
   border: 1px solid transparent;
   border-radius: 30px;
   font: inherit;
@@ -33,7 +25,6 @@
   height: 17px;
 }
 
-/* Кнопка в hero: поруч із наявним .action (біла пілюля «View agenda»). */
 .trigger {
   width: fit-content;
   border-color: rgb(255 255 255 / 45%);
@@ -52,28 +43,20 @@
   outline-offset: 3px;
 }
 
-/* Група кнопок у hero: перенос замість горизонтального скролу. */
 .heroActions {
   display: flex;
   flex-wrap: wrap;
-  /* stretch: якщо один переклад переноситься на два рядки, обидві кнопки в
-     рядку лишаються однакової висоти. Сам вміст центрується всередині. */
   align-items: stretch;
   gap: 12px 14px;
   margin-top: 28px;
 }
 
-/* Самі кнопки не мають власних зовнішніх відступів: відступ задає лише
-   контейнер, тому центри кнопок збігаються без піксельних компенсацій. */
 .heroActions > .trigger,
 .heroActions > :global(.action) {
   margin: 0;
   max-width: 100%;
 }
 
-/* Телефон: обидві кнопки — на всю ширину, стовпчиком.
-   grid + 1fr-рядки тримає однакову висоту навіть коли один довгий переклад
-   переноситься на два рядки (flex-wrap так не вміє: кожен рядок окремо). */
 @media (max-width: 600px) {
   .heroActions {
     display: grid;
@@ -85,25 +68,20 @@
   .heroActions > .trigger,
   .heroActions > :global(.action) {
     width: 100%;
-    /* Менші горизонтальні відступи, щоб довгі переклади вміщалися в рядок. */
     padding-inline: 14px;
     gap: 8px;
   }
 }
 
-/* ── Вікно ───────────────────────────────────────────────────────────── */
-
 .backdrop {
   position: fixed;
   inset: 0;
-  /* Вище за AI-асистента (40) і за вікно деталей сесії (50). */
   z-index: 60;
   display: grid;
   place-items: center;
   padding: clamp(12px, 3vw, 24px);
   background: var(--tf-scrim);
   backdrop-filter: blur(2px);
-  /* Коротка поява; prefers-reduced-motion вимикає її нижче. */
   animation: fade 140ms ease-out;
 }
 
@@ -112,7 +90,6 @@
   display: flex;
   flex-direction: column;
   width: min(560px, 100%);
-  /* Не виходимо за екран, навіть якщо він низький (ландшафтний телефон). */
   max-height: min(calc(100dvh - 24px), 760px);
   overflow: hidden auto;
   padding: clamp(20px, 4vw, 28px);
@@ -177,7 +154,6 @@
 
 .title {
   margin: 8px 0 0;
-  /* Місце під кнопку закриття, щоб довгий переклад не заходив під неї. */
   padding-right: 40px;
   font-size: clamp(22px, 3.4vw, 28px);
   font-weight: 800;
@@ -214,7 +190,6 @@
   color: var(--tf-text-3);
 }
 
-/* QR: біла рамка навколо коду — «тиха зона» лишається читабельною в темній темі. */
 .qrRow {
   display: flex;
   flex-wrap: wrap;
@@ -231,7 +206,6 @@
   height: 176px;
   padding: 10px;
   border-radius: 14px;
-  /* Навмисно білий, не --tf-surface: QR завжди чорний на білому. */
   background: #fff;
   border: 1px solid var(--tf-border-soft);
 }
@@ -290,7 +264,6 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
   line-height: 1.5;
-  /* Довга адреса переноситься, а не розтягує вікно. */
   overflow-wrap: anywhere;
   user-select: all;
 }
@@ -331,7 +304,6 @@
   font: inherit;
   font-size: 14px;
   font-weight: 650;
-  /* Довгі переклади переносяться, а не обрізаються. */
   max-width: 100%;
   text-align: center;
   overflow-wrap: anywhere;
@@ -353,7 +325,6 @@
   flex: none;
 }
 
-/* Основна дія — магента #E20074 з білим текстом (контраст 4.9:1). */
 .primary {
   background: #e20074;
   border-color: #e20074;
@@ -411,7 +382,6 @@
   }
 
   .button {
-    /* На вузькому екрані кнопки стають на всю ширину — жодного обрізання. */
     flex: 1 1 100%;
   }
 }

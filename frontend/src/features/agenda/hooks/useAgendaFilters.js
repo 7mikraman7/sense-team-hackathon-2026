@@ -2,11 +2,6 @@ import { useCallback, useMemo, useState } from 'react'
 
 const ALL_ROOMS = 'all'
 
-/**
- * Стан фільтрів Agenda: зал, пошук, "лише обрані".
- * Фільтрація виконується на клієнті — розклад уже завантажений цілком,
- * тому перемикання залів не створює додаткових запитів до API.
- */
 export function useAgendaFilters(sessions, { roomsById, speakersById, favoriteIds } = {}) {
   const [roomId, setRoomId] = useState(ALL_ROOMS)
   const [query, setQuery] = useState('')
@@ -28,7 +23,6 @@ export function useAgendaFilters(sessions, { roomsById, speakersById, favoriteId
     return index
   }, [sessions, roomsById, speakersById])
 
-  // Основа для підрахунку: усі сесії або лише обрані.
   const pool = useMemo(
     () => (favoritesOnly && favoriteIds ? sessions.filter((s) => favoriteIds.has(s.id)) : sessions),
     [sessions, favoritesOnly, favoriteIds],

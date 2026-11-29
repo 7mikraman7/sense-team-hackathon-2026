@@ -73,8 +73,6 @@ class PerunService:
             raise PerunAPIError("Could not reach the AI provider.") from exc
 
         if response.is_error:
-            # Тіло може містити деталі провайдера: лише короткий фрагмент у логи,
-            # ніколи у відповідь клієнту.
             logger.error(
                 "PERUN returned HTTP %s: %s",
                 response.status_code,

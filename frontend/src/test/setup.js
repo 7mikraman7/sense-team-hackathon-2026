@@ -1,12 +1,5 @@
-// Підключає matchers на кшталт toBeInTheDocument() до expect у vitest.
 import '@testing-library/jest-dom/vitest'
 
-/*
- * jsdom у цьому проєкті відкриває opaque origin, тому window.localStorage
- * недоступний (Node: "localStorage is not available because --localstorage-file
- * was not provided"). Підставляємо простий у пам'яті, щоб тести тем і мови
- * могли читати та писати сховище так само, як це робить браузер.
- */
 function installMemoryStorage() {
   const store = new Map()
   const storage = {

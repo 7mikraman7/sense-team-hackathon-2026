@@ -1,6 +1,3 @@
-/* Додаткові переклади публічного сайту: елементи інтерфейсу + демо-контент із seed.
- * Порядок мов: sk, uk, ru, cs, de, fr, pl (як у public-copy.js).
- * Невідомий текст (контент з адмінки) показується як є. */
 export const publicCopyMore = {
   "Live now": [
     "Práve prebieha",

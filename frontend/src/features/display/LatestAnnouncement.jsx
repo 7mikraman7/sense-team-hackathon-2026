@@ -13,7 +13,6 @@ const BADGE_CLASS = {
   important: styles.badgeImportant,
 }
 
-/** Останнє оголошення. Пріоритет показано і кольором, і текстом. */
 export default function LatestAnnouncement({ announcement, timeZone }) {
   if (!announcement) {
     return (

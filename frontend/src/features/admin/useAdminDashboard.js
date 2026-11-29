@@ -1,16 +1,3 @@
-/**
- * Loads the data the admin dashboard shows for the selected event.
- *
- * Contract: docs/api.md. Events come from the public `GET /api/events`; rooms,
- * sessions and announcements are filtered by `event_id`; speakers are a global
- * resource, so the speakers of an event are the ones referenced by its sessions.
- *
- * Each load stores a snapshot tagged with the request it belongs to, and the
- * exposed values are derived by comparing that tag with the current selection.
- * A response that arrives after the admin switched events therefore lands on a
- * stale tag and is never shown; aborts stop work that is still in flight.
- */
-
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { listAnnouncements, listEvents, listRooms, listSessions, listSpeakers } from './adminApi.js'
@@ -47,10 +34,6 @@ function compareSessions(a, b) {
   return (Number(a?.id) || 0) - (Number(b?.id) || 0)
 }
 
-/**
- * @param {{ enabled?: boolean }} [options] `enabled` gates the per-event requests so
- *   the sign-in screen only loads the public event list it displays.
- */
 export default function useAdminDashboard({ enabled = true } = {}) {
   const [refreshKey, setRefreshKey] = useState(0)
   const [eventsSnapshot, setEventsSnapshot] = useState({ requestKey: -1, items: [], error: null })
@@ -83,7 +66,6 @@ export default function useAdminDashboard({ enabled = true } = {}) {
       .catch((error) => {
         if (!active || error?.name === 'AbortError') return
         const message = describeError(error, 'Could not load events from the admin API.')
-        // Keep the last successful list on screen; the banner explains the failure.
         setEventsSnapshot((previous) => ({ requestKey: refreshKey, items: previous.items, error: message }))
       })
 
@@ -113,7 +95,6 @@ export default function useAdminDashboard({ enabled = true } = {}) {
     }
     const resources = Object.keys(requests)
 
-    // Independent endpoints load in parallel; one failure must not blank the rest.
     Promise.allSettled(resources.map((resource) => requests[resource]())).then((results) => {
       if (!isCurrent()) return
 
@@ -162,7 +143,6 @@ export default function useAdminDashboard({ enabled = true } = {}) {
   const lastUpdated = isResourceSnapshotCurrent ? resourceSnapshot.updatedAt : null
 
   const isLoadingResources = enabled && selectedEventId !== null && !isResourceSnapshotCurrent
-  // A refresh keeps the previous snapshot visible until the new one lands.
   const isRefreshing =
     isLoadingResources && resourceSnapshot.eventId === selectedEventId && resourceSnapshot.requestKey !== null
 
@@ -198,7 +178,6 @@ export default function useAdminDashboard({ enabled = true } = {}) {
     [collections.sessions, roomsById, selectedEventId, speakersById],
   )
 
-  // Speakers are global; an event only "has" the speakers its sessions reference.
   const eventSpeakers = useMemo(() => {
     const used = new Set()
     for (const session of sessions) {

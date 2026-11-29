@@ -8,7 +8,7 @@ from collections import deque
 class SlidingWindowLimiter:
     """Дозволяє не більше max_hits запитів за window_seconds з одного ключа."""
 
-    MAX_KEYS = 10_000  # захист від розростання пам'яті
+    MAX_KEYS = 10_000
 
     def __init__(self, max_hits: int, window_seconds: int, time_fn=time.monotonic):
         self.max_hits = max_hits

@@ -5,14 +5,9 @@ import { PUBLIC_EVENT_URL, PUBLIC_EVENT_URL_ERROR } from '../../services/publicU
 import { qrOptions } from '../../services/qr.js'
 import styles from './display.module.css'
 
-/** Рендер удвічі більший за відображення, щоб код лишався чітким на проєкторі. */
 const RENDER_WIDTH = 512
 const DISPLAY_WIDTH = 168
 
-/**
- * QR-код публічного сайту для екрана. Генерується локально в браузері —
- * жодних зовнішніх сервісів, тож код працює навіть у закритій мережі заходу.
- */
 export default function DisplayQr() {
   const [state, setState] = useState(() =>
     PUBLIC_EVENT_URL

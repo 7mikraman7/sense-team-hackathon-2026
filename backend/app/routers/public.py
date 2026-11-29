@@ -24,7 +24,6 @@ from ..serializers import (
 router = APIRouter(prefix="/api")
 
 
-# ---------- events ----------
 @router.get("/events")
 def list_events(db: DbSession = Depends(get_db)):
     rows = db.scalars(select(models.Event).order_by(models.Event.start_date, models.Event.id))
@@ -39,7 +38,6 @@ def get_event(event_id: int, db: DbSession = Depends(get_db)):
     return ok(event_out(e))
 
 
-# ---------- sessions ----------
 def _ordered(q):
     return q.order_by(models.Session.start_time, models.Session.room_id, models.Session.id)
 
@@ -67,15 +65,12 @@ def list_sessions(
     zones = ZoneCache(db)
     sessions = list(db.scalars(_ordered(q)))
     if day:
-        # "день" рахується за місцевим часом події, а не UTC
         sessions = [
             s for s in sessions if local_date(s.start_time, zones.for_event(s.event_id)) == day
         ]
     return ok_list([session_out(s, zones) for s in sessions])
 
 
-# ВАЖЛИВО: /sessions/now має бути оголошений ДО /sessions/{session_id},
-# інакше FastAPI спробує розібрати "now" як числовий id.
 @router.get("/sessions/now")
 def sessions_now(
     event_id: int | None = None,
@@ -111,7 +106,6 @@ def get_session(session_id: int, db: DbSession = Depends(get_db)):
     return ok(session_out(s, ZoneCache(db)))
 
 
-# ---------- rooms ----------
 @router.get("/rooms")
 def list_rooms(event_id: int | None = None, db: DbSession = Depends(get_db)):
     q = select(models.Room).order_by(models.Room.id)
@@ -128,7 +122,6 @@ def get_room(room_id: int, db: DbSession = Depends(get_db)):
     return ok(room_out(r))
 
 
-# ---------- speakers ----------
 @router.get("/speakers")
 def list_speakers(db: DbSession = Depends(get_db)):
     rows = db.scalars(select(models.Speaker).order_by(models.Speaker.id))
@@ -143,7 +136,6 @@ def get_speaker(speaker_id: int, db: DbSession = Depends(get_db)):
     return ok(speaker_out(s))
 
 
-# ---------- announcements ----------
 @router.get("/announcements")
 def list_announcements(event_id: int | None = None, db: DbSession = Depends(get_db)):
     """Нові спочатку (created_at, потім id у спадному порядку)."""

@@ -4,7 +4,6 @@ import { AlertTriangle } from 'lucide-react'
 import { formatTimeRange } from '../../../services/datetime.js'
 import styles from '../agenda.module.css'
 
-/** Попередження про перетин у часі серед обраних сесій (docs/api.md). */
 export function ConflictBanner({ pairs, timezone }) {
   const copy = usePublicCopy()
   const { language } = useLanguage()

@@ -4,10 +4,6 @@ import { getSessionsNow } from '../../../services/schedule.js'
 
 const POLL_MS = 60000
 
-/**
- * Happening Now із серверного ендпоінту /api/sessions/now.
- * Час "зараз" визначає сервер; повторний запит — раз на хвилину.
- */
 export function useHappeningNow(eventId = EVENT_ID) {
   const [sessions, setSessions] = useState([])
   const [isLoading, setIsLoading] = useState(true)
@@ -22,8 +18,6 @@ export function useHappeningNow(eventId = EVENT_ID) {
         setSessions(list)
       })
       .catch((error) => {
-        // Помилку тут не показуємо: основний розклад уже має власний стан,
-        // а блок "Up next" однаково працює з локальних даних.
         if (error.name === 'AbortError' || controller.signal.aborted) return
         setSessions([])
       })

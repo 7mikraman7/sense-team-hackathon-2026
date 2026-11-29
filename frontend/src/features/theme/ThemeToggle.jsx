@@ -2,7 +2,6 @@ import { Moon, Sun } from 'lucide-react'
 import { useTheme } from './useTheme.js'
 import styles from './theme.module.css'
 
-/** Перемикач світлої/темної теми: два кнопки-іконки (сонце, місяць). */
 export default function ThemeToggle() {
   const [theme, setTheme] = useTheme()
 

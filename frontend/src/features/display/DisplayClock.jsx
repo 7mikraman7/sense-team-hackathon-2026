@@ -9,15 +9,10 @@ const CLOCK_FORMAT = {
   hourCycle: 'h23',
 }
 
-/** Час у поясі заходу, з секундами: на великому екрані це доказ, що екран живий. */
 function formatClockTime(now, timeZone) {
   return new Intl.DateTimeFormat('en-GB', { ...CLOCK_FORMAT, timeZone }).format(now)
 }
 
-/**
- * Годинник екрана. Пояс приходить уже перевіреним (`normalizeTimeZone`),
- * бо некоректна IANA-зона кидає RangeError.
- */
 export default function DisplayClock({ now, timeZone }) {
   const date = formatDate(now, timeZone)
 

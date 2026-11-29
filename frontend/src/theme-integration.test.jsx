@@ -5,13 +5,6 @@ import { LanguageProvider } from './i18n/LanguageProvider.jsx'
 import App from './App.jsx'
 import AgendaPage from './pages/AgendaPage.jsx'
 
-/*
- * Регресія Milestone 15.2: PR #36 додав імпорт ThemeToggle і usePublicTheme()
- * на обидві публічні сторінки, але сам перемикач не відрендерив — ESLint ловив
- * це як no-unused-vars. Тести нижче фіксують, що перемикач справді на сторінці
- * і що він не дублюється.
- */
-
 const DARK = 'Dark theme'
 const LIGHT = 'Light theme'
 
@@ -26,7 +19,6 @@ function json(body) {
 beforeEach(() => {
   localStorage.clear()
   document.documentElement.removeAttribute('data-theme')
-  // Мінімальний фейк API: порожні колекції достатньо, щоб сторінки відрендерились.
   vi.stubGlobal('fetch', vi.fn((url) => {
     const path = String(url)
     if (path.includes('/api/events/') && !path.includes('/api/events?')) {
@@ -51,9 +43,7 @@ describe('перемикач теми на публічних сторінках
     expect(screen.getByRole('button', { name: LIGHT })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: DARK })).toHaveAttribute('aria-pressed', 'false')
 
-    // Рівно один перемикач: жодних дублікатів у шапці чи футері.
     expect(screen.getAllByRole('group', { name: 'Colour theme' })).toHaveLength(1)
-    // Вибір мови лишається на місці.
     expect(screen.getByRole('button', { name: /Language/ })).toBeInTheDocument()
   })
 
@@ -82,7 +72,6 @@ describe('перемикач теми на публічних сторінках
     fireEvent.click(await screen.findByRole('button', { name: DARK }))
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
 
-    // Перезавантаження сторінки в темній темі: атрибут і вибір лишаються.
     view.unmount()
     render(<MemoryRouter><LanguageProvider><App /></LanguageProvider></MemoryRouter>)
     expect(await screen.findByRole('button', { name: DARK })).toHaveAttribute('aria-pressed', 'true')

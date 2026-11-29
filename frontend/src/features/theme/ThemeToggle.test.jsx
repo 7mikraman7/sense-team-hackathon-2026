@@ -46,7 +46,6 @@ describe('ThemeToggle', () => {
     const first = render(<Page />)
     fireEvent.click(screen.getByRole('button', { name: 'Dark theme' }))
     first.unmount()
-    // Перехід на іншу публічну сторінку: стор і localStorage зберегли вибір.
     render(<Page />)
     expect(root).toHaveAttribute('data-theme', 'dark')
     expect(getTheme()).toBe('dark')

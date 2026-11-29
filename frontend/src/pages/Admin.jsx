@@ -24,7 +24,6 @@ import AdminLogin from '../features/admin/AdminLogin'
 import useAdminDashboard from '../features/admin/useAdminDashboard'
 import { clearToken, getToken, onAdminUnauthorized } from '../features/admin/adminApi'
 
-// Largest delay setTimeout accepts without overflowing to an immediate fire.
 const MAX_TIMEOUT_MS = 2147483647
 
 const ADMIN_SECTIONS = [
@@ -78,11 +77,6 @@ const ADMIN_SECTIONS = [
   },
 ]
 
-/**
- * Placeholder shown before `GET /api/events` answers and on the sign-in screen.
- * It is never the source of truth for the console: the selected event always comes
- * from the API once the event list has loaded.
- */
 const PLACEHOLDER_EVENT = {
   id: null,
   name: 'SenseEvent',
@@ -124,14 +118,6 @@ function decodeBase64Url(segment) {
   return new TextDecoder().decode(bytes)
 }
 
-/**
- * Reads the `exp` claim of a JWT so the UI can show the sign-in screen before a
- * request fails. This is a UI convenience only: the signature is never verified and
- * the backend remains the authority on whether a token is valid.
- *
- * @returns {'valid'|'expired'|'malformed'} 'malformed' when the token is unreadable
- * or its `exp` claim is missing, non-numeric or not a usable timestamp.
- */
 function inspectToken(token) {
   const segments = typeof token === 'string' ? token.split('.') : []
   if (segments.length !== 3 || !segments[1]) return 'malformed'
@@ -151,15 +137,10 @@ function inspectToken(token) {
   return exp * 1000 <= Date.now() ? 'expired' : 'valid'
 }
 
-/** Precondition: `inspectToken(token) === 'valid'`. */
 function readTokenExpiry(token) {
   return JSON.parse(decodeBase64Url(token.split('.')[1])).exp * 1000
 }
 
-/**
- * Resolves the starting auth state from sessionStorage. A token that is expired or
- * unreadable is discarded and the sign-in screen explains why.
- */
 function readInitialSession() {
   const token = getToken()
   if (!token) return { token: null, notice: null }
@@ -184,8 +165,6 @@ export default function Admin({ initialSection = 'dashboard' }) {
 
   const isAuthenticated = session.token !== null
 
-  // The event list is public, so it also brands the sign-in screen. Per-event
-  // resources are only fetched once the admin is signed in.
   const dashboard = useAdminDashboard({ enabled: isAuthenticated })
   const activeEvent = dashboard.selectedEvent ?? dashboard.events[0] ?? PLACEHOLDER_EVENT
   const eventDateLabel = formatEventDates(activeEvent.start_date, activeEvent.end_date)
@@ -220,12 +199,8 @@ export default function Admin({ initialSection = 'dashboard' }) {
     [initialSection],
   )
 
-  // A protected request answered 401. adminApi already cleared the token, so only
-  // local UI state has to follow. The public event app is never redirected.
   useEffect(() => onAdminUnauthorized(() => endSession('expired')), [endSession])
 
-  // Drop the session the moment the locally decoded `exp` passes, instead of
-  // waiting for the next request to fail.
   useEffect(() => {
     if (!isAuthenticated) return undefined
 

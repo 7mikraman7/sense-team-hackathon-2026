@@ -1,9 +1,3 @@
-/**
- * Тема публічного сайту (світла / темна).
- * Вибір зберігається в localStorage, тому не скидається після перезавантаження
- * чи переходу між сторінками. Стан спільний для всіх компонентів (простий стор),
- * а між вкладками синхронізується через подію `storage`.
- */
 export const THEME_KEY = 'tech-forward-theme'
 export const THEMES = ['light', 'dark']
 
@@ -44,7 +38,6 @@ export function subscribe(listener) {
   return () => listeners.delete(listener)
 }
 
-/** Атрибут на <html>: на ньому тримаються CSS-змінні з index.css. */
 export function applyTheme(theme, root = document.documentElement) {
   if (theme === 'dark') root.setAttribute('data-theme', 'dark')
   else root.removeAttribute('data-theme')

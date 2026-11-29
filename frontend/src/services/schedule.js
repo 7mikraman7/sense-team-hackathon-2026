@@ -1,8 +1,3 @@
-/**
- * Завантаження розкладу через публічні ендпоінти (docs/api.md).
- * Один виклик loadSchedule() збирає все, що потрібно сторінці:
- * подію, зали, спікерів і сесії — без дублювання запитів на сторінках.
- */
 import { EVENT_ID, request, unwrap, unwrapList } from './api.js'
 import { dayKey } from './datetime.js'
 
@@ -25,14 +20,12 @@ export function getSessions(eventId = EVENT_ID, { signal, roomId, date } = {}) {
   }).then(unwrapList)
 }
 
-/** Happening Now: сесії, де start_time <= now < end_time (час визначає сервер). */
 export function getSessionsNow(eventId = EVENT_ID, { signal, at } = {}) {
   return request('/api/sessions/now', { params: { event_id: eventId, at }, signal }).then(
     unwrapList,
   )
 }
 
-/** Порядок як у бекенді: start_time, потім room_id, потім id. */
 function bySchedule(a, b) {
   if (a.start_time !== b.start_time) return a.start_time < b.start_time ? -1 : 1
   if (a.room_id !== b.room_id) return a.room_id - b.room_id
@@ -43,16 +36,8 @@ function indexById(items) {
   return new Map(items.map((item) => [item.id, item]))
 }
 
-/**
- * Завантажує повний розклад заходу.
- * @param {number} [eventId]
- * @param {{signal?: AbortSignal}} [options]
- * @returns {Promise<object>} schedule
- */
 export async function loadSchedule(eventId = EVENT_ID, { signal } = {}) {
   const [eventResult, rooms, speakers, sessions] = await Promise.all([
-    // Подія потрібна лише для назви й часового поясу — її відсутність не має
-    // валити весь розклад, тому помилку зберігаємо окремо.
     getEvent(eventId, { signal }).then(
       (event) => ({ event, error: null }),
       (error) => {

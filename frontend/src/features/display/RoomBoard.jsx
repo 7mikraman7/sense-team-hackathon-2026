@@ -28,10 +28,6 @@ function SessionItem({ session, speaker, timeZone, isCurrent, now }) {
   )
 }
 
-/**
- * Один зал: спершу те, що відбувається зараз, потім найближча наступна сесія.
- * Порожній зал не приховується — відвідувач має бачити, що там нічого не йде.
- */
 function RoomCard({ entry, speakersById, timeZone, now }) {
   const { room, current, next } = entry
   const isRoomLive = current.length > 0
@@ -88,10 +84,6 @@ function RoomCard({ entry, speakersById, timeZone, now }) {
   )
 }
 
-/**
- * Сітка залів. Кількість колонок визначається кількістю залів, щоб один зал
- * не розтягувався на весь екран, а шість залів не тиснулися в один рядок.
- */
 export default function RoomBoard({ board, speakersById, timeZone, now }) {
   return (
     <div

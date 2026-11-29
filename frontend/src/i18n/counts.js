@@ -1,10 +1,3 @@
-/**
- * Числівники з правильною формою множини («1 сесія / 2 сесії / 5 сесій»).
- * Форму обирає Intl.PluralRules, тож слов'янські мови не потребують ручних правил.
- * Для цілих чисел бувають категорії one / few / many / other; відсутню форму
- * замінює `other`.
- */
-
 export const LOCALES = {
   en: 'en-GB',
   sk: 'sk-SK',
@@ -43,24 +36,18 @@ const WORDS = {
   },
 }
 
-/** Напр. countWord('sessions', 5, 'uk') → «сесій». */
 export function countWord(kind, count, language = 'en') {
   const forms = WORDS[kind][language] ?? WORDS[kind].en
   const category = new Intl.PluralRules(localeFor(language)).select(count)
   return forms[category] ?? forms.other
 }
 
-/** «9 sessions» / «9 сесій». */
 export function formatCount(kind, count, language = 'en') {
   return `${count} ${countWord(kind, count, language)}`
 }
 
 const OF = { sk: 'z', uk: 'з', ru: 'из', cs: 'z', de: 'von', fr: 'sur', pl: 'z' }
 
-/**
- * «5 of 9 sessions». В інших мовах іменник стоїть у називному відмінку
- * перед числами («Сесії: 5 з 9»), щоб не потребувати родового відмінка.
- */
 export function formatFiltered(visible, total, language = 'en') {
   if (language === 'en' || !OF[language]) return `${visible} of ${total} ${countWord('sessions', total)}`
   const noun = countWord('sessions', 2, language)

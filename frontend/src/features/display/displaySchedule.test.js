@@ -65,7 +65,6 @@ describe('getEventPhase', () => {
   })
 
   it('uses the event timezone, not the browser one, at a day boundary', () => {
-    // 23:30 UTC on 11 May is already 01:30 on 12 May in Prague.
     const now = new Date('2027-05-11T23:30:00Z')
     expect(getEventPhase(EVENT, now, EVENT.timezone)).toEqual({
       phase: 'during',

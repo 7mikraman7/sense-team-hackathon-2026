@@ -1,8 +1,5 @@
 @import "tailwindcss";
 :root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--tf-text);background:var(--tf-bg);color-scheme:light}
-/* Спільна палітра публічного сайту (головна, /agenda, AI-асистент).
-   Світла тема = колишні значення без змін. Темна вмикається атрибутом data-theme="dark"
-   на <html> (див. features/theme). Адмінка та /display його не отримують. */
 :root{
   --tf-bg:#f5f6fa;--tf-text:#201d26;--tf-strong:#20172e;
   --tf-surface:#fff;--tf-surface-2:#fbfafc;--tf-surface-3:#f1eef5;--tf-surface-3-hover:#e7e2ee;--tf-surface-4:#f7f5fa;--tf-hover:#f7f5fa;--tf-clear-hover:#eeeaf2;

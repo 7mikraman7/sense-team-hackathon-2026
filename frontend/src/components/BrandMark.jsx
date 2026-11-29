@@ -1,7 +1,3 @@
-/**
- * Знак Tech Forward: рожевий квадрат із подвійним шевроном «вперед».
- * Той самий малюнок, що й у public/favicon.svg.
- */
 export default function BrandMark({ size = 28, className }) {
   return (
     <svg className={className} width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">

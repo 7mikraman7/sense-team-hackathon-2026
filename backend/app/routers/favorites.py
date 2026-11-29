@@ -70,7 +70,6 @@ def export_favorites_ics(user_id: str = UserId, db: DbSession = Depends(get_db))
     )
 
 
-# /conflicts оголошено до /{session_id}, щоб шляхи не перетиналися
 @router.get("/conflicts")
 def favorite_conflicts(user_id: str = UserId, db: DbSession = Depends(get_db)):
     """Пари обраних сесій, що перетинаються в часі.

@@ -5,17 +5,12 @@ import Admin from './pages/Admin.jsx'
 import AgendaPage from './pages/AgendaPage.jsx'
 import LiveDisplay from './pages/LiveDisplay.jsx'
 
-/**
- * Таблиця маршрутів застосунку.
- * Нові сторінки додаються тут, а не в main.jsx.
- */
 export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<LanguageProvider><App /></LanguageProvider>} />
       <Route path="/agenda" element={<LanguageProvider><AgendaPage /></LanguageProvider>} />
       <Route path="/admin" element={<Admin />} />
-      {/* Публічний екран для зали/проєктора: без авторизації й без навігації. */}
       <Route path="/display" element={<LiveDisplay />} />
       <Route
         path="*"

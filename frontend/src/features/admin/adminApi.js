@@ -1,33 +1,11 @@
-/**
- * SenseEvent admin API service.
- *
- * Native fetch only. This module is framework-agnostic: it never renders, never
- * redirects and never touches React state. A protected request that answers 401
- * clears the stored token and dispatches ADMIN_UNAUTHORIZED_EVENT on window so
- * the admin UI can show its own sign-in screen.
- *
- * Contract: docs/api.md and backend/README.md.
- */
-
 import { API_BASE_URL } from '../../services/api.js'
 
-/**
- * Resolved API origin, e.g. `http://localhost:8000`. Re-exported from the shared
- * service so the admin console and the public app read one base URL
- * (`VITE_API_BASE_URL`) instead of two competing variables.
- */
 export { API_BASE_URL }
 
-/** sessionStorage key for the admin JWT. Session-scoped on purpose: closing the tab signs out. */
 export const ADMIN_TOKEN_STORAGE_KEY = 'senseevent.admin.token'
 
-/** Window event dispatched after a protected request answers 401. `event.detail` is `{ status, code }`. */
 export const ADMIN_UNAUTHORIZED_EVENT = 'senseevent:admin:unauthorized'
 
-/**
- * Fields accepted by the API for create/update. Everything else (id, created_at,
- * unknown keys) is dropped before the request body is sent.
- */
 export const WRITABLE_FIELDS = Object.freeze({
   events: Object.freeze(['name', 'start_date', 'end_date', 'timezone', 'location']),
   sessions: Object.freeze([
@@ -58,12 +36,6 @@ const HTTP_FALLBACK_ERRORS = {
   500: { code: 'server_error', message: 'The API ran into a problem. Try again in a moment.' },
 }
 
-/**
- * Error thrown by every call in this module.
- * `code` keeps the documented API codes (unauthorized, not_found, validation_error,
- * room_conflict, in_use) and adds client-side ones (network_error, invalid_response,
- * invalid_request, http_error).
- */
 export class ApiError extends Error {
   constructor(message, { status = 0, code = 'unknown_error', details = null, cause } = {}) {
     super(message)
@@ -88,7 +60,6 @@ function getSessionStorage() {
   }
 }
 
-/** @returns {string|null} the stored admin JWT, or null when absent/unavailable. */
 export function getToken() {
   const storage = getSessionStorage()
   if (!storage) return null
@@ -101,7 +72,6 @@ export function getToken() {
   }
 }
 
-/** Stores the admin JWT. An empty value clears the token instead. @returns {boolean} */
 export function setToken(token) {
   const storage = getSessionStorage()
   const value = typeof token === 'string' ? token.trim() : ''
@@ -119,7 +89,6 @@ export function setToken(token) {
   }
 }
 
-/** Removes the stored admin JWT. @returns {boolean} */
 export function clearToken() {
   const storage = getSessionStorage()
   if (!storage) return false
@@ -140,13 +109,6 @@ function notifyUnauthorized(detail) {
   window.dispatchEvent(new CustomEvent(ADMIN_UNAUTHORIZED_EVENT, { detail }))
 }
 
-/**
- * Subscribes to session-expiry notifications. Use it from a useEffect and call the
- * returned function on cleanup.
- *
- * @param {(detail: { status?: number, code?: string }) => void} handler
- * @returns {() => void} unsubscribe
- */
 export function onAdminUnauthorized(handler) {
   if (typeof window === 'undefined' || typeof handler !== 'function') return () => {}
 
@@ -239,7 +201,6 @@ async function request(path, { method = 'GET', body, query, auth = false, signal
       signal,
     })
   } catch (error) {
-    // Let callers cancel cleanly instead of dressing aborts up as network failures.
     if (error && error.name === 'AbortError') throw error
 
     throw new ApiError('Could not reach the SenseEvent API. Check the connection and try again.', {
@@ -279,8 +240,6 @@ async function request(path, { method = 'GET', body, query, auth = false, signal
   return payload.data
 }
 
-// These stay async so validation failures reject like any other call instead of
-// throwing synchronously at the call site.
 async function listResource(resource, query, options = {}) {
   return request(`/api/${resource}`, { query, signal: options.signal })
 }
@@ -315,13 +274,6 @@ async function deleteResource(resource, id, options = {}) {
   })
 }
 
-/**
- * Signs in an admin and stores the returned JWT in sessionStorage.
- * A wrong username or password rejects with an ApiError where `code === 'unauthorized'`;
- * it does not clear an existing token or dispatch the session-expiry event.
- *
- * @returns {Promise<{ access_token: string, token_type: string, expires_in: number|null }>}
- */
 export async function login(username, password) {
   const data = await request('/api/admin/login', { method: 'POST', body: { username, password } })
 
@@ -341,11 +293,6 @@ export async function login(username, password) {
   }
 }
 
-/* -------------------------------------------------------------------------- */
-/* Events                                                                      */
-/* -------------------------------------------------------------------------- */
-
-// No documented filters; `query` is accepted so callers can pass one uniformly.
 export function listEvents(query, options) {
   return listResource('events', query, options)
 }
@@ -358,7 +305,6 @@ export function createEvent(payload, options) {
   return createResource('events', WRITABLE_FIELDS.events, payload, options)
 }
 
-/** PUT replaces the record: pass the complete writable object. */
 export function updateEvent(id, payload, options) {
   return updateResource('events', WRITABLE_FIELDS.events, id, payload, options)
 }
@@ -367,14 +313,6 @@ export function deleteEvent(id, options) {
   return deleteResource('events', id, options)
 }
 
-/* -------------------------------------------------------------------------- */
-/* Sessions                                                                    */
-/* -------------------------------------------------------------------------- */
-
-/**
- * @param {{ event_id?: number|string, room_id?: number|string, date?: string }} [query]
- *   `date` is `YYYY-MM-DD` and matches the session start date in the event timezone.
- */
 export function listSessions(query, options) {
   return listResource('sessions', query, options)
 }
@@ -387,7 +325,6 @@ export function createSession(payload, options) {
   return createResource('sessions', WRITABLE_FIELDS.sessions, payload, options)
 }
 
-/** PUT replaces the record: pass the complete writable object. */
 export function updateSession(id, payload, options) {
   return updateResource('sessions', WRITABLE_FIELDS.sessions, id, payload, options)
 }
@@ -396,11 +333,6 @@ export function deleteSession(id, options) {
   return deleteResource('sessions', id, options)
 }
 
-/* -------------------------------------------------------------------------- */
-/* Rooms                                                                       */
-/* -------------------------------------------------------------------------- */
-
-/** @param {{ event_id?: number|string }} [query] */
 export function listRooms(query, options) {
   return listResource('rooms', query, options)
 }
@@ -413,7 +345,6 @@ export function createRoom(payload, options) {
   return createResource('rooms', WRITABLE_FIELDS.rooms, payload, options)
 }
 
-/** PUT replaces the record: pass the complete writable object. */
 export function updateRoom(id, payload, options) {
   return updateResource('rooms', WRITABLE_FIELDS.rooms, id, payload, options)
 }
@@ -421,10 +352,6 @@ export function updateRoom(id, payload, options) {
 export function deleteRoom(id, options) {
   return deleteResource('rooms', id, options)
 }
-
-/* -------------------------------------------------------------------------- */
-/* Speakers                                                                    */
-/* -------------------------------------------------------------------------- */
 
 export function listSpeakers(query, options) {
   return listResource('speakers', query, options)
@@ -438,7 +365,6 @@ export function createSpeaker(payload, options) {
   return createResource('speakers', WRITABLE_FIELDS.speakers, payload, options)
 }
 
-/** PUT replaces the record: pass the complete writable object. */
 export function updateSpeaker(id, payload, options) {
   return updateResource('speakers', WRITABLE_FIELDS.speakers, id, payload, options)
 }
@@ -447,13 +373,6 @@ export function deleteSpeaker(id, options) {
   return deleteResource('speakers', id, options)
 }
 
-/* -------------------------------------------------------------------------- */
-/* Announcements                                                               */
-/* -------------------------------------------------------------------------- */
-
-// The API documents a collection GET only; there is no GET /api/announcements/{id}.
-// `created_at` is server-generated and never sent. `priority`: see ANNOUNCEMENT_PRIORITIES.
-/** @param {{ event_id?: number|string }} [query] */
 export function listAnnouncements(query, options) {
   return listResource('announcements', query, options)
 }
@@ -462,7 +381,6 @@ export function createAnnouncement(payload, options) {
   return createResource('announcements', WRITABLE_FIELDS.announcements, payload, options)
 }
 
-/** PUT replaces the record: pass the complete writable object. */
 export function updateAnnouncement(id, payload, options) {
   return updateResource('announcements', WRITABLE_FIELDS.announcements, id, payload, options)
 }
@@ -471,7 +389,3 @@ export function deleteAnnouncement(id, options) {
   return deleteResource('announcements', id, options)
 }
 
-/*
- * Materials are not a resource: they are the session fields `presentation_url` and
- * `photos_url`, both nullable. Update them with updateSession(id, { ...session, presentation_url }).
- */

@@ -7,7 +7,6 @@
 .list button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: start; padding: 7px 9px; border: 0; border-radius: 8px; background: transparent; color: var(--tf-text); font: inherit; font-size: .875rem; cursor: pointer; }
 .list button:hover, .list button[aria-pressed="true"] { background: var(--tf-accent-soft); color: var(--tf-accent-text); }
 
-/* На телефоні замість повної назви — короткий код (UK, DE…): шапка лишається в один рядок. */
 .code { display: none; font-weight: 650; letter-spacing: .02em; }
 @media (max-width: 600px) {
   .name { display: none; }

@@ -22,10 +22,6 @@ const NOTICES = {
   signed_out: 'You have been signed out.',
 }
 
-/**
- * Turns an ApiError into copy that is useful to an admin and never echoes server
- * internals, the submitted password or the issued token.
- */
 function describeLoginError(error) {
   const code = typeof error?.code === 'string' ? error.code : ''
   const status = Number.isFinite(error?.status) ? error.status : 0

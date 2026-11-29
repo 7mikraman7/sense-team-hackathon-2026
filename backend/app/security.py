@@ -14,7 +14,6 @@ ALGORITHM = "HS256"
 
 
 def check_credentials(username: str, password: str) -> bool:
-    # hmac.compare_digest — порівняння за сталий час
     return hmac.compare_digest(
         username.encode(), config.ADMIN_USERNAME.encode()
     ) & hmac.compare_digest(password.encode(), config.ADMIN_PASSWORD.encode())
@@ -44,7 +43,7 @@ class LoginLimiter:
     після перезапуску лічильники скидаються, а при кількох процесах кожен рахує окремо.
     Для хакатону цього достатньо."""
 
-    MAX_KEYS = 10_000  # захист від розростання пам'яті
+    MAX_KEYS = 10_000
 
     def __init__(self, max_attempts: int, window_seconds: int, time_fn=time.monotonic):
         self.max_attempts = max_attempts

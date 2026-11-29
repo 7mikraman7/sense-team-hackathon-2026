@@ -137,8 +137,6 @@ function localDateTimeToIso(value, timeZone) {
     throw new Error('That local time does not exist in the event timezone because of a daylight-saving change.')
   }
 
-  // During a repeated hour, choose the earlier occurrence, matching the backend's
-  // interpretation of an offset-free local datetime.
   const instant = candidates[0]
   const offsetMinutes = Math.round(getOffsetAt(instant, timeZone) / 60000)
   const sign = offsetMinutes >= 0 ? '+' : '-'
